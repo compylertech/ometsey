@@ -1,13 +1,13 @@
 // global imports
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // local imports
 import { formatMoney } from "../shared";
-import { archiveProduct, setProductVisible, UnauthorizedError } from "../api";
+import { archiveProduct, fetchProductEmailUsage, setProductVisible, UnauthorizedError } from "../api";
 import { useAdminData } from "../data";
 import { usePaged, useSort } from "../hooks";
 import { Card, Drawer, Empty, FilterField, Notice, PageHead, Pagination, SortTh, StatePill, Td, Th, btn, btnDanger, btnSolid, inputBare, linkBtn } from "../ui";
-import type { AdminProductSummary } from "../types";
+import type { AdminProductSummary, EmailUsage } from "../types";
 import { AddProduct } from "./AddProduct";
 import { ExchangeRates } from "./ExchangeRates";
 import { ProductDrawerBody } from "./ProductDrawer";
@@ -24,6 +24,13 @@ function ArchivePanel({ product, onDone }: { product: AdminProductSummary; onDon
     const { token, unauthorized, upsertProduct } = useAdminData();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Emails that show this product: archiving it takes its page off the shop, so they are named up front.
+    const [usedBy, setUsedBy] = useState<EmailUsage[]>([]);
+    useEffect(() => {
+        let live = true;
+        fetchProductEmailUsage(token, product.id).then((u) => live && setUsedBy(u)).catch(() => undefined);
+        return () => { live = false; };
+    }, [token, product.id]);
 
     async function archive() {
         setBusy(true);
@@ -44,6 +51,13 @@ function ArchivePanel({ product, onDone }: { product: AdminProductSummary; onDon
             <p className="m-0 border border-[var(--a-st-can)] p-4">
                 Archive <b>{product.name}</b>? It comes off the storefront, its page stops working and its discount links stop working. Past orders keep it, and you can show it again later.
             </p>
+            {usedBy.length > 0 && (
+                <Notice tone="warn">
+                    <strong>{usedBy.length === 1 ? "An email uses" : `${usedBy.length} emails use`} this product:</strong>{" "}
+                    {usedBy.map((u) => `${u.name}${u.enabled ? "" : " (off)"}`).join(", ")}.
+                    {" "}Once it is archived, its link in those emails will lead to a page that no longer works. Edit them first if you want to change what they show.
+                </Notice>
+            )}
             {error && <Notice tone="error">{error}</Notice>}
             <div className="flex gap-3">
                 <button className={btnDanger} disabled={busy} onClick={() => void archive()}>{busy ? "Archiving..." : "Archive product"}</button>

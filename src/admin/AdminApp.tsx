@@ -1,5 +1,5 @@
 // global imports
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 
@@ -10,9 +10,14 @@ import { AdminDataProvider } from "./data";
 import { BRAND } from "./brand";
 import { ADMIN } from "./model";
 import { useAdminLayout, useAdminTheme } from "./theme";
+import { fetchPaystackSettings } from "./api";
+import { usePaymentMode } from "./paymentMode";
+import { confirmLeave } from "./unsavedChanges";
 import { Icons, Notice, inputCls } from "./ui";
 import { Customers } from "./pages/Customers";
 import { Discounts } from "./pages/Discounts";
+import { Emails } from "./pages/emails/Emails";
+import { Inventory } from "./pages/Inventory";
 import { Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
 import { Products } from "./pages/Products";
@@ -23,10 +28,50 @@ const NAV = [
     { to: ADMIN, label: "Overview", end: true, icon: Icons.overview },
     { to: `${ADMIN}/orders`, label: "Orders", icon: Icons.orders },
     { to: `${ADMIN}/products`, label: "Products", icon: Icons.products },
+    { to: `${ADMIN}/inventory`, label: "Inventory", icon: Icons.inventory },
     { to: `${ADMIN}/customers`, label: "Customers", icon: Icons.customers },
+    { to: `${ADMIN}/emails`, label: "Emails", icon: Icons.emails },
     { to: `${ADMIN}/discounts`, label: "Discounts", icon: Icons.discounts },
     { to: `${ADMIN}/settings`, label: "Settings", icon: Icons.settings },
 ];
+
+/**
+ * Reads which Paystack keys are in use and, while the TEST keys are, says so across the top of every page.
+ * A failed read just means no banner: the Settings card shows the real state and any error.
+ */
+function TestModeBanner({ token }: { token: string }) {
+    const { testMode, update } = usePaymentMode();
+    useEffect(() => {
+        let live = true;
+        fetchPaystackSettings(token).then((s) => live && update(s)).catch(() => undefined);
+        return () => { live = false; };
+    }, [token, update]);
+    // The banner stays pinned to the top of the window. The sidebar is pinned too, so it is told how tall the
+    // banner is and sits just below it instead of sliding underneath.
+    const box = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const root = box.current?.closest(".admin") as HTMLElement | null;
+        const el = box.current;
+        if (!root) return;
+        if (!testMode || !el) {
+            root.style.removeProperty("--a-banner-h");
+            return;
+        }
+        const apply = () => root.style.setProperty("--a-banner-h", `${el.offsetHeight}px`);
+        apply();
+        const watcher = new ResizeObserver(apply);
+        watcher.observe(el);
+        return () => { watcher.disconnect(); root.style.removeProperty("--a-banner-h"); };
+    }, [testMode]);
+    if (!testMode) return <div ref={box} hidden />;
+    return (
+        <div ref={box} role="alert" className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#b91c1c] px-4 py-2.5 text-center text-[13px] text-white">
+            <strong className="tracking-wide">TEST MODE</strong>
+            <span>Payments are not real: customers cannot actually pay.</span>
+            <Link to={`${ADMIN}/settings`} className="font-medium text-white underline">Payment settings</Link>
+        </div>
+    );
+}
 
 /** Sign-in against the real project-x administrator account; the token lives in sessionStorage. */
 function LoginPanel({ onSignedIn }: { onSignedIn: (s: AdminSession) => void }) {
@@ -100,8 +145,9 @@ export default function AdminApp() {
                 <LoginPanel onSignedIn={(s) => { saveSession(s); setSession(s); }} />
             ) : (
                 <AdminDataProvider token={session.token} onUnauthorized={signOut}>
+                    <TestModeBanner token={session.token} />
                     <div className={`min-h-screen bg-[var(--a-bg)] md:grid md:transition-[grid-template-columns] md:duration-200 ${collapsed ? "md:grid-cols-[72px_1fr]" : "md:grid-cols-[236px_1fr]"}`}>
-                        <aside className="bg-[var(--a-side)] text-white md:sticky md:top-0 md:flex md:h-screen md:flex-col md:overflow-hidden">
+                        <aside className="bg-[var(--a-side)] text-white md:sticky md:top-[var(--a-banner-h,0px)] md:flex md:h-[calc(100vh-var(--a-banner-h,0px))] md:flex-col md:overflow-hidden">
                             <div className={`flex items-center justify-between px-5 pt-5 md:block md:pt-7 ${collapsed ? "md:flex md:justify-center md:px-0" : ""}`}>
                                 <Link to={ADMIN} aria-label={`${BRAND.name} Admin`} className="flex items-center gap-3">
                                     <img src={BRAND.logo} alt={BRAND.name} className={`h-10 w-auto md:h-11 ${hide}`} style={{ filter: "var(--a-logo-on-dark)" }} />
@@ -116,6 +162,7 @@ export default function AdminApp() {
                             <nav className="flex gap-1 overflow-x-auto px-3 py-4 md:mt-4 md:flex-1 md:flex-col md:overflow-x-visible">
                                 {NAV.map((n) => (
                                     <NavLink key={n.to} to={n.to} end={n.end} title={collapsed ? n.label : undefined} aria-label={n.label}
+                                        onClick={(e) => { if (!confirmLeave()) e.preventDefault(); }}
                                         className={({ isActive }) => `a-nav ${isActive ? "is-active" : ""} ${collapsed ? "md:justify-center md:px-0!" : ""}`}>
                                         <span className="a-nav-icon">{n.icon}</span><span className={hide}>{n.label}</span>
                                     </NavLink>
@@ -142,7 +189,9 @@ export default function AdminApp() {
                                     <Route index element={<Overview />} />
                                     <Route path="orders" element={<Orders />} />
                                     <Route path="products" element={<Products />} />
+                                    <Route path="inventory/*" element={<Inventory />} />
                                     <Route path="customers" element={<Customers />} />
+                                    <Route path="emails/*" element={<Emails />} />
                                     <Route path="discounts" element={<Discounts />} />
                                     <Route path="settings" element={<Settings onSignOut={signOut} session={session} />} />
                                     <Route path="*" element={<Navigate to={ADMIN} replace />} />

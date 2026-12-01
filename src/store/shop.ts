@@ -31,6 +31,7 @@ export function toProduct(item: GridItem): Product {
         title: item.name,
         price: item.price ?? 0,
         currency: item.currency,
+        compareAt: item.compareAtPrice != null && item.price != null && item.compareAtPrice > item.price ? item.compareAtPrice : undefined,
         category: slugs[0] ?? "",
         collections: slugs,
         // "New" is the tag behind the New In page, whose handle the menu already uses.

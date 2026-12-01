@@ -104,6 +104,8 @@ export interface Product {
     currency?: string;
     /** Sizes the backend lists as sold. */
     sizes?: string[];
+    /** The regular price, in `currency`, when the product is on sale. `price` is what is charged. */
+    compareAt?: number;
     /** WooCommerce product-category slug. */
     category: string;
     tags: string[];

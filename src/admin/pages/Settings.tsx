@@ -1,11 +1,11 @@
 // local imports
-import { API_BASE_URL, TENANT_ID } from "../api";
 import { useAdminData } from "../data";
 import { csvOf } from "../model";
 import { THEMES, useAdminTheme } from "../theme";
 import type { AdminTheme } from "../theme";
 import { Card, Notice, PageHead, btn, fmtDateTime } from "../ui";
 import type { AdminSession } from "../types";
+import { PaystackKeys } from "./PaystackKeys";
 
 /** A miniature of the admin in each theme, so the choice is visible before it's made. */
 function Swatch({ id }: { id: AdminTheme }) {
@@ -48,9 +48,11 @@ export function Settings({ session, onSignOut }: { session: AdminSession; onSign
                     </div>
                 </Card>
 
+                <PaystackKeys />
+
                 <Card title="Data">
                     <p className="m-0 text-black/70">
-                        Everything here is live from the project-x backend ({API_BASE_URL}, tenant <b>{TENANT_ID}</b>). Nothing is stored in this browser except your theme, sidebar state and sign-in for this tab.
+                        Everything here is live from the Ometsey backend. Nothing is stored in this browser except your theme, sidebar state and sign-in for this tab.
                     </p>
                     <p className="m-0 mt-3 text-black/60">
                         {orders.length} orders · {products.length} products · {links.length} discount links

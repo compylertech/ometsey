@@ -356,3 +356,204 @@ export interface AdminCustomerDetail {
     customer: AdminCustomer;
     orders: CustomerOrderRow[];
 }
+
+// ---------- inventory ----------
+
+/** UNTRACKED variants have no quantity and sell without limit until one is entered. */
+export type StockStatus = "UNTRACKED" | "IN_STOCK" | "LOW" | "OUT";
+export type StockReason = "RESTOCK" | "MANUAL_ADJUSTMENT" | "RETURN";
+
+export interface AdminStockRow {
+    sku: string;
+    productName: string | null;
+    variantName: string | null;
+    colour: string | null;
+    size: string | null;
+    image: string | null;
+    /** Null while untracked. */
+    onHand: number | null;
+    lowStockThreshold: number | null;
+    status: StockStatus;
+    /** False when the stock figure no longer equals the sum of its movements. */
+    ledgerInSync: boolean;
+    variantActive: boolean;
+}
+
+export interface AdminStockSummary {
+    variants: number;
+    tracked: number;
+    untracked: number;
+    inStock: number;
+    low: number;
+    out: number;
+    outOfSync: number;
+}
+
+export interface AdminStockView {
+    items: AdminStockRow[];
+    page: number;
+    size: number;
+    total: number;
+    summary: AdminStockSummary;
+}
+
+export interface AdminStockMovement {
+    id: string;
+    occurredAt: string;
+    /** Signed: positive added units, negative removed them. */
+    change: number;
+    reason: string;
+    note: string | null;
+    orderNumber: string | null;
+    by: string | null;
+}
+
+export interface AdjustStockRequest {
+    change: number;
+    reason: StockReason;
+    note?: string;
+}
+
+// ---------- payments: the shop's own Paystack keys ----------
+
+export type PaystackMode = "TEST" | "LIVE";
+
+/** One stored set of keys. The secret key is write-only: only a short hint like `sk_live_...a1b2` ever comes back. */
+export interface PaystackCredential {
+    mode: PaystackMode;
+    publicKey: string;
+    secretKeyHint: string;
+    active: boolean;
+    updatedAt: string | null;
+}
+
+export interface PaystackSettings {
+    /** Whose Paystack account takes the money: the shop's own (TENANT) or the platform's (PLATFORM). */
+    keysInUse: "TENANT" | "PLATFORM";
+    /** The mode of the active keys; null while the platform's account is in use. */
+    activeMode: PaystackMode | null;
+    credentials: PaystackCredential[];
+}
+
+export interface PaystackConnectionTest {
+    mode: PaystackMode;
+    ok: boolean;
+    message: string;
+}
+
+export interface SavePaystackKeysRequest {
+    publicKey: string;
+    secretKey: string;
+    /** Use these keys from now on. Left out, they become active only if no keys are active yet. */
+    activate?: boolean;
+}
+
+// ---------- editable customer emails ----------
+
+export type EmailKind = "TRANSACTIONAL" | "PROMOTIONAL";
+export type EmailBlockType = "HEADING" | "TEXT" | "IMAGE" | "BUTTON" | "PRODUCT" | "ORDER_ITEMS" | "DIVIDER";
+
+/** One building block of an email. Only the fields its type uses are set. */
+export interface EmailBlock {
+    type: EmailBlockType;
+    text?: string | null;
+    url?: string | null;
+    alt?: string | null;
+    label?: string | null;
+    productId?: string | null;
+    /** The exact image chosen from the product, as the server stores it. */
+    imageId?: string | null;
+    showPrice?: boolean | null;
+}
+
+export interface EmailTemplate {
+    key: string;
+    name: string;
+    kind: EmailKind;
+    /** System emails (order confirmation, shipped) can be edited and switched off but not deleted. */
+    system: boolean;
+    subject: string;
+    blocks: EmailBlock[];
+    enabled: boolean;
+    lastEditedBy: string | null;
+    updatedAt: string | null;
+}
+
+export interface SaveEmailTemplateRequest {
+    name?: string;
+    subject: string;
+    blocks: EmailBlock[];
+    enabled?: boolean;
+}
+
+export interface EmailTemplatePreview {
+    subject: string | null;
+    html: string | null;
+    text: string | null;
+    /** Why the email cannot be saved or sent yet; when set there is no html. */
+    problems: string[];
+    /** Worth knowing, but they do not stop it. */
+    warnings: string[];
+}
+
+export interface EmailVariableInfo {
+    token: string;
+    /** What to type, e.g. {{firstName}}. */
+    insert: string;
+    description: string;
+    sample: string;
+    availableIn: EmailKind[];
+}
+
+export interface ProductImageOption {
+    id: string;
+    url: string;
+    primary: boolean;
+}
+
+export interface EmailUsage {
+    key: string;
+    name: string;
+    enabled: boolean;
+}
+
+export type AudienceType = "ALL_CUSTOMERS" | "OPTED_IN" | "SELECTED";
+
+export interface EmailAudience {
+    type: "ALL_CUSTOMERS" | "OPTED_IN";
+    label: string;
+    total: number;
+    suppressed: number;
+    sendable: number;
+}
+
+export interface BroadcastRequest {
+    audience: AudienceType;
+    emails?: string[];
+    /** Must equal the number who would receive it. */
+    confirmCount: number;
+}
+
+export interface Broadcast {
+    batchId: string;
+    templateKey: string;
+    state: "SENDING" | "DONE";
+    total: number;
+    queued: number;
+    sent: number;
+    failed: number;
+    skipped: number;
+}
+
+export interface EmailLogRow {
+    id: string;
+    templateKey: string;
+    recipientEmail: string;
+    subject: string | null;
+    status: "QUEUED" | "SENT" | "FAILED" | "SKIPPED" | "TEST";
+    error: string | null;
+    batchId: string | null;
+    sentBy: string | null;
+    createdAt: string;
+    sentAt: string | null;
+}

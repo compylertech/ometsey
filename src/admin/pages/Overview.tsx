@@ -1,9 +1,10 @@
 // global imports
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 // local imports
 import { formatMoney } from "../shared";
+import { fetchStockAlerts } from "../api";
 import { useAdminData } from "../data";
 import { ADMIN, STAGES, earns, placedTime, stageOf } from "../model";
 import { BRAND, Card, Empty, Icons, PageHead, STAGE_COLOR, STAGE_LABEL, OrderBadge, Stat, Td, Th, fmtDate, linkBtn } from "../ui";
@@ -109,7 +110,14 @@ function RangePicker({ value, onChange }: { value: number; onChange: (n: (typeof
 }
 
 export function Overview() {
-    const { orders, view, links, loading } = useAdminData();
+    const { orders, view, links, loading, token } = useAdminData();
+    // A glance at stock for the badge below; a failure just means no badge, never an error on the dashboard.
+    const [stock, setStock] = useState<{ low: number; out: number } | null>(null);
+    useEffect(() => {
+        let live = true;
+        fetchStockAlerts(token).then((a) => live && setStock(a)).catch(() => undefined);
+        return () => { live = false; };
+    }, [token]);
     const [picked, setPicked] = useState<(typeof RANGES)[number] | null>(null);
     const [table, setTable] = useState(false);
 
@@ -174,6 +182,12 @@ export function Overview() {
         <>
             <PageHead title="Overview" subtitle={subtitle}><RangePicker value={range} onChange={setPicked} /></PageHead>
             <DataNotices of={["orders"]} />
+            {stock && stock.low + stock.out > 0 && (
+                <p className="m-0 mb-5 border border-[var(--a-warn-border)] bg-[var(--a-warn-bg)] px-4 py-3 text-[12.5px] text-[var(--a-warn-ink)]">
+                    <strong>Stock:</strong> {stock.out > 0 && `${stock.out} sold out`}{stock.out > 0 && stock.low > 0 && " · "}{stock.low > 0 && `${stock.low} running low`}.{" "}
+                    <Link to={`${ADMIN}/inventory`} className={linkBtn}>Open inventory</Link>
+                </p>
+            )}
             {foreign > 0 && (
                 <p className="m-0 mb-5 text-[12px] text-black/50">{foreign} {foreign === 1 ? "order is" : "orders are"} in another currency and left out of the {currency} figures.</p>
             )}

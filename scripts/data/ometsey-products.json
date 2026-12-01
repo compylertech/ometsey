@@ -67,7 +67,8 @@
   "slug": "red-afriyie",
   "link": "https://ometsey.com/shop/dress/red-afriyie/",
   "categories": [
-   "Dress"
+   "Dress",
+   "SiSo – 2023 Holiday Edit"
   ],
   "price": 1500.0,
   "inStock": [
@@ -95,7 +96,8 @@
   "slug": "amal-short-set",
   "link": "https://ometsey.com/shop/sets/amal-short-set/",
   "categories": [
-   "Sets"
+   "Sets",
+   "2023 Capsule Collection"
   ],
   "price": 650.0,
   "inStock": [
@@ -122,7 +124,8 @@
   "link": "https://ometsey.com/shop/amal-set/amal-trouser-set/",
   "categories": [
    "Amal set",
-   "Sets"
+   "Sets",
+   "2023 Capsule Collection"
   ],
   "price": 800.0,
   "inStock": [
@@ -554,7 +557,8 @@
   "slug": "ivy-dresses",
   "link": "https://ometsey.com/shop/dress/ivy-dresses/",
   "categories": [
-   "Dress"
+   "Dress",
+   "2024 Capsule Collection"
   ],
   "price": 1200.0,
   "inStock": [
@@ -667,7 +671,8 @@
   "slug": "12709",
   "link": "https://ometsey.com/shop/dress/12709/",
   "categories": [
-   "Dress"
+   "Dress",
+   "2024 Capsule Collection"
   ],
   "price": 1200.0,
   "inStock": [
@@ -841,7 +846,8 @@
   "slug": "luna-corset-skirt",
   "link": "https://ometsey.com/shop/skirts/luna-corset-skirt/",
   "categories": [
-   "Skirts"
+   "Skirts",
+   "SiSo – 2023 Holiday Edit"
   ],
   "price": 1000.0,
   "inStock": [
@@ -1548,7 +1554,8 @@
   "slug": "olive-shika-shorts-set",
   "link": "https://ometsey.com/shop/sets/olive-shika-shorts-set/",
   "categories": [
-   "Sets"
+   "Sets",
+   "SiSo – 2023 Holiday Edit"
   ],
   "price": 1000.0,
   "inStock": [
@@ -1563,7 +1570,8 @@
    "https://ometsey.com/wp-content/uploads/2023/12/0F0A0052-scaled-1.jpg",
    "https://ometsey.com/wp-content/uploads/2023/12/0F0A0062-scaled-1.jpg",
    "https://ometsey.com/wp-content/uploads/2023/12/0F0A0057-scaled-1.jpg"
-  ]
+  ],
+  "regularPrice": 1250.0
  },
  {
   "name": "Shika Trouser set-Brocade",
@@ -1594,14 +1602,16 @@
    "https://ometsey.com/wp-content/uploads/2025/10/IMG_8025-1.jpg",
    "https://ometsey.com/wp-content/uploads/2025/10/IMG_7850.jpg",
    "https://ometsey.com/wp-content/uploads/2025/10/IMG_7965.jpg"
-  ]
+  ],
+  "regularPrice": 2000.0
  },
  {
   "name": "Solace",
   "slug": "solace-dress",
   "link": "https://ometsey.com/shop/dress/solace-dress/",
   "categories": [
-   "Dress"
+   "Dress",
+   "2023 Capsule Collection"
   ],
   "price": 1000.0,
   "inStock": [
@@ -1627,7 +1637,8 @@
   "slug": "zayda-dress-navy-green",
   "link": "https://ometsey.com/shop/dress/zayda-dress-navy-green/",
   "categories": [
-   "Dress"
+   "Dress",
+   "Modern Retro II"
   ],
   "price": 1200.0,
   "inStock": [
@@ -1635,7 +1646,10 @@
    "14"
   ],
   "outOfStock": [],
-  "stock": "In stock",
+  "stock": {
+   "10": 5,
+   "14": 5
+  },
   "notes": "Only 5 left",
   "photos": [
    "https://ometsey.com/wp-content/uploads/2022/10/0F7A5262-scaled-1.jpg",
@@ -1650,7 +1664,8 @@
   "slug": "zeina-set-marble-print",
   "link": "https://ometsey.com/shop/two-piece/zeina-set-marble-print/",
   "categories": [
-   "Two piece"
+   "Two piece",
+   "2024 Capsule Collection"
   ],
   "price": 1200.0,
   "inStock": [

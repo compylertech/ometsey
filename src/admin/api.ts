@@ -13,6 +13,26 @@ import type {
     ExchangeRate,
     AdminCustomer,
     AdminCustomerDetail,
+    AdjustStockRequest,
+    Broadcast,
+    BroadcastRequest,
+    EmailAudience,
+    EmailLogRow,
+    EmailTemplate,
+    EmailTemplatePreview,
+    EmailUsage,
+    EmailVariableInfo,
+    ProductImageOption,
+    SaveEmailTemplateRequest,
+    EmailKind,
+    EmailBlock,
+    PaystackConnectionTest,
+    PaystackMode,
+    PaystackSettings,
+    SavePaystackKeysRequest,
+    AdminStockMovement,
+    AdminStockRow,
+    AdminStockView,
     UpdateVariantRequest,
     SetExchangeRateRequest,
     MarkPaidRequest,
@@ -84,7 +104,7 @@ export class UnauthorizedError extends Error {}
 
 /** A non-401 error response, keeping the status so callers can tell "bad request" from "server hiccup". */
 export class HttpError extends Error {
-    constructor(message: string, readonly status: number) {
+    constructor(message: string, readonly status: number, readonly code?: string, readonly details?: unknown) {
         super(message);
     }
 }
@@ -114,7 +134,8 @@ async function request<T>(path: string, init: RequestInit, token?: string): Prom
 
     if (!response.ok) {
         if (response.status === 401) throw new UnauthorizedError(errorMessage(body, 401));
-        throw new HttpError(errorMessage(body, response.status), response.status);
+        const error = (body && typeof body === "object" ? (body as { error?: { code?: string; details?: unknown } }).error : undefined);
+        throw new HttpError(errorMessage(body, response.status), response.status, error?.code, error?.details);
     }
 
     return unwrap<T>(body);
@@ -311,3 +332,130 @@ export function uploadImage(token: string, file: File): Promise<UploadedImage> {
     form.append("publicAccess", "true");
     return request<UploadedImage>("/api/v1/media/upload", { method: "POST", body: form }, token);
 }
+
+// ---------- inventory ----------
+
+const STOCK_BASE = "/api/v1/admin/storefront/inventory";
+const stockPath = (sku: string, action: string) => `${STOCK_BASE}/${encodeURIComponent(sku)}/${action}`;
+
+/** Asking for the list also catches stock up with paid orders, so it is never behind. */
+export function fetchStock(token: string, params: { status?: string; search?: string; page: number; size: number }): Promise<AdminStockView> {
+    const query = new URLSearchParams({ page: String(params.page), size: String(params.size) });
+    if (params.status) query.set("status", params.status);
+    if (params.search?.trim()) query.set("search", params.search.trim());
+    return request<AdminStockView>(`${STOCK_BASE}?${query}`, { method: "GET" }, token);
+}
+
+/** Every variant, fetched a page at a time: the screen groups them by product, which needs them all. */
+export async function fetchAllStock(token: string): Promise<AdminStockRow[]> {
+    const size = 200;
+    const first = await fetchStock(token, { page: 0, size });
+    const rows = [...first.items];
+    for (let page = 1; rows.length < first.total && page < 50; page++) {
+        const next = await fetchStock(token, { page, size });
+        if (!next.items.length) break;
+        rows.push(...next.items);
+    }
+    return rows;
+}
+
+// Stock changes are never retried: a repeat after a timeout would add or remove the units twice.
+
+export function adjustStock(token: string, sku: string, payload: AdjustStockRequest): Promise<AdminStockRow> {
+    return request<AdminStockRow>(stockPath(sku, "adjust"), { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function setStockThreshold(token: string, sku: string, threshold: number): Promise<AdminStockRow> {
+    return request<AdminStockRow>(stockPath(sku, "threshold"), { method: "PUT", body: JSON.stringify({ threshold }) }, token);
+}
+
+export function fetchStockMovements(token: string, sku: string): Promise<AdminStockMovement[]> {
+    return request<AdminStockMovement[]>(`${stockPath(sku, "movements")}?limit=200`, { method: "GET" }, token);
+}
+
+/** The CSV needs the sign-in header, so it is fetched and handed to the browser as a file. */
+export async function downloadStockCsv(token: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}${STOCK_BASE}/export`, {
+        headers: { "X-Tenant-Id": TENANT_ID, Authorization: `Bearer ${token}` },
+    });
+    if (response.status === 401) throw new UnauthorizedError("Your session has expired. Please sign in again.");
+    if (!response.ok) throw new HttpError(`Export failed (${response.status})`, response.status);
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "stock.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+/** Variants that are out or low, for the Overview badge. A single small request. */
+export async function fetchStockAlerts(token: string): Promise<{ low: number; out: number }> {
+    const view = await request<AdminStockView>(`${STOCK_BASE}?page=0&size=1`, { method: "GET" }, token);
+    return { low: view.summary.low, out: view.summary.out };
+}
+
+// ---------- payments: the shop's own Paystack keys ----------
+// Every change here moves where real money goes, so none of these is ever retried.
+
+const PAYSTACK_BASE = "/api/v1/admin/payment-providers/paystack";
+
+export function fetchPaystackSettings(token: string): Promise<PaystackSettings> {
+    return request<PaystackSettings>(PAYSTACK_BASE, { method: "GET" }, token);
+}
+
+export function savePaystackKeys(token: string, mode: PaystackMode, payload: SavePaystackKeysRequest): Promise<PaystackSettings> {
+    return request<PaystackSettings>(`${PAYSTACK_BASE}/credentials/${mode}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export function activatePaystackKeys(token: string, mode: PaystackMode): Promise<PaystackSettings> {
+    return request<PaystackSettings>(`${PAYSTACK_BASE}/credentials/${mode}/activate`, { method: "POST" }, token);
+}
+
+export function deactivatePaystackKeys(token: string): Promise<PaystackSettings> {
+    return request<PaystackSettings>(`${PAYSTACK_BASE}/deactivate`, { method: "POST" }, token);
+}
+
+export function testPaystackKeys(token: string, mode: PaystackMode): Promise<PaystackConnectionTest> {
+    return request<PaystackConnectionTest>(`${PAYSTACK_BASE}/credentials/${mode}/test`, { method: "POST" }, token);
+}
+
+export function removePaystackKeys(token: string, mode: PaystackMode): Promise<PaystackSettings> {
+    return request<PaystackSettings>(`${PAYSTACK_BASE}/credentials/${mode}`, { method: "DELETE" }, token);
+}
+
+// ---------- editable customer emails ----------
+// Changes to emails, and anything that sends, are never retried: a repeat could email people twice.
+
+const EMAIL_BASE = "/api/v1/admin/storefront/email-templates";
+const emailPath = (key: string, action = "") => `${EMAIL_BASE}/${encodeURIComponent(key)}${action}`;
+
+export const fetchEmailTemplates = (token: string) => request<EmailTemplate[]>(EMAIL_BASE, { method: "GET" }, token);
+export const fetchEmailTemplate = (token: string, key: string) => request<EmailTemplate>(emailPath(key), { method: "GET" }, token);
+export const fetchEmailVariables = (token: string) => request<EmailVariableInfo[]>(`${EMAIL_BASE}/variables`, { method: "GET" }, token);
+export const createEmailTemplate = (token: string, payload: SaveEmailTemplateRequest) =>
+    request<EmailTemplate>(EMAIL_BASE, { method: "POST", body: JSON.stringify(payload) }, token);
+export const updateEmailTemplate = (token: string, key: string, payload: SaveEmailTemplateRequest) =>
+    request<EmailTemplate>(emailPath(key), { method: "PUT", body: JSON.stringify(payload) }, token);
+export const duplicateEmailTemplate = (token: string, key: string) => request<EmailTemplate>(emailPath(key, "/duplicate"), { method: "POST" }, token);
+export const deleteEmailTemplate = (token: string, key: string) => request<void>(emailPath(key), { method: "DELETE" }, token);
+
+/** The email as it is being edited (saved or not), filled in with sample details. */
+export const previewEmailTemplate = (token: string, payload: { kind: EmailKind; subject: string; blocks: EmailBlock[] }) =>
+    request<EmailTemplatePreview>(`${EMAIL_BASE}/preview`, { method: "POST", body: JSON.stringify(payload) }, token);
+
+export const fetchProductImages = (token: string, productId: string) =>
+    request<ProductImageOption[]>(`${EMAIL_BASE}/products/${encodeURIComponent(productId)}/images`, { method: "GET" }, token);
+export const fetchProductEmailUsage = (token: string, productId: string) =>
+    request<EmailUsage[]>(`${EMAIL_BASE}/usage/products/${encodeURIComponent(productId)}`, { method: "GET" }, token);
+
+export const sendEmailTemplateTest = (token: string, key: string, to: string) =>
+    request<EmailLogRow>(emailPath(key, "/test"), { method: "POST", body: JSON.stringify({ to }) }, token);
+export const fetchEmailAudiences = (token: string) => request<EmailAudience[]>(`${EMAIL_BASE}/audiences`, { method: "GET" }, token);
+export const startEmailBroadcast = (token: string, key: string, payload: BroadcastRequest) =>
+    request<Broadcast>(emailPath(key, "/send"), { method: "POST", body: JSON.stringify(payload) }, token);
+export const fetchEmailBroadcast = (token: string, batchId: string) =>
+    request<Broadcast>(`${EMAIL_BASE}/batches/${encodeURIComponent(batchId)}`, { method: "GET" }, token);
+export const fetchEmailLog = (token: string, key?: string, limit = 100) => {
+    const q = new URLSearchParams({ limit: String(limit), ...(key ? { key } : {}) });
+    return request<EmailLogRow[]>(`${EMAIL_BASE}/log?${q}`, { method: "GET" }, token);
+};

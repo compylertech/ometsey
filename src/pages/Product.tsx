@@ -13,7 +13,7 @@ import { useWishlist } from "@/store/wishlist"
 export function Product() {
     const { handle } = useParams();
     const products = useProducts();
-    const { fmtProduct, currency } = useMoney();
+    const { fmtProduct, fmt, currency } = useMoney();
     const status = useShopStatus();
     const product = products.find((p) => p.handle === handle);
     const [size, setSize] = useState("");
@@ -52,7 +52,9 @@ export function Product() {
                 </div>
                 <div className="lg:sticky lg:top-28 lg:self-start">
                     <h1 className="label text-sm">{product.title}</h1>
-                    <p className="mt-3">{fmtProduct(product)}</p>
+                    <p className="mt-3">
+                        {product.compareAt && <s className="mr-3 text-black/40">{fmt(product.compareAt, product.currency)}</s>}{fmtProduct(product)}
+                    </p>
                     <p className="mt-6 text-sm leading-6 text-black/70">{description}</p>
                     <p className="label mb-3 mt-8">Size</p>
                     <div className="flex flex-wrap gap-2">

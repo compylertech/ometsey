@@ -8,6 +8,8 @@ export interface StorefrontVariant {
     compareAtPrice: number | null;
     currency: string;
     available: boolean;
+    /** Units left, only when a tracked size has a handful left ("Only 5 left"); absent otherwise. */
+    stockLeft?: number | null;
     primaryImageId: string | null;
     imageIds: string[] | null;
 }

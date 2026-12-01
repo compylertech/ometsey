@@ -48,6 +48,12 @@ export const CATEGORIES: NavLink[] = [
     { label: "Two Piece", to: "/collections/two-piece" },
     { label: "Sets", to: "/collections/sets" },
     { label: "Pants", to: "/collections/pants" },
+    { label: "Wide Leg Pants", to: "/collections/wide-leg-pant" },
+    { label: "Trousers", to: "/collections/trousers" },
+    { label: "Tops", to: "/collections/tops" },
+    { label: "Tunics", to: "/collections/tunic" },
+    { label: "Kaftans", to: "/collections/kaftan" },
+    { label: "Three Piece Sets", to: "/collections/three-piece-set" },
     { label: "Accessories", to: "/collections/accessories" },
 ];
 
@@ -208,7 +214,8 @@ export const COLLECTION_TITLES: Record<string, string> = {
     "refined-basics": "Refined Basics", "capsule-collection": "2024 Capsule Collection",
     siso: "SiSo – 2023 Holiday Edit", "2023-capsule-collection": "2023 Capsule Collection",
     "modern-retro-2": "Modern Retro II", "refined-basics-ii": "Refined Basics II",
-    skirts: "Skirts", "mini-dress": "Mini Dresses", "maxi-dress": "Maxi Dresses",
+    skirts: "Skirts", "wide-leg-pant": "Wide Leg Pants", trousers: "Trousers", tops: "Tops", tunic: "Tunics", kaftan: "Kaftans", "three-piece-set": "Three Piece Sets",
+    "verses-of-versatile": "Verses of Versatile", "amal-set": "Amal Set", "mini-dress": "Mini Dresses", "maxi-dress": "Maxi Dresses",
     dress: "Dresses", "long-dress": "Long Dresses", "corset-dress": "Corset Dresses",
     "two-piece": "Two Piece", sets: "Sets", pants: "Pants", accessories: "Accessories",
 };
@@ -242,7 +249,8 @@ export const BEST_SELLERS = [
 ];
 
 /** Filter facets for collection pages. Colour is only set where the photo makes it unambiguous. */
-export const SIZES = ["XS", "S", "M", "L", "XL"];
+/** UK sizes, as the old site sells them. Used until the backend says which sizes a product has. */
+export const SIZES = ["6", "8", "10", "12", "14", "16", "18", "20", "22"];
 
 export const COLOR_SWATCH: Record<string, string> = {
     Beige: "#d9c7a8", Black: "#111", Blue: "#4d79b8", Burgundy: "#6e1f2e", Olive: "#6b6a35",

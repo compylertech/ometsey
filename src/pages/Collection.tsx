@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom"
 import { COLOR_SWATCH, SIZES, colorOf, productsFor } from "@/data/catalog"
 import { CURRENCIES } from "@/lib/money"
 import { useMenu } from "@/lib/menu"
-import { useProducts } from "@/store/shop"
+import { useProducts, useSizes } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
 import { CloseIcon } from "@/components/Icons"
@@ -48,6 +48,9 @@ export function Collection() {
 function CollectionPage({ handle }: { handle: string }) {
     const catalog = useProducts();
     const menu = useMenu();
+    const liveSizes = useSizes();
+    // The sizes the backend lists, in order; the UK range stands in until it has answered.
+    const sizeChoices = liveSizes.length ? [...liveSizes].sort((a, b) => Number(a) - Number(b)) : SIZES;
     const base = useMemo(() => productsFor(catalog, handle), [catalog, handle]);
     const { priceOf, currency } = useMoney();
     const prices = base.map((p) => priceOf(p));
@@ -68,12 +71,13 @@ function CollectionPage({ handle }: { handle: string }) {
     const [params, setParams] = useSearchParams();
     const gridTop = useRef<HTMLDivElement>(null);
 
-    // The catalog has no stock or per-size data yet: every product counts as in stock and offered in
-    // every size, so "Out of stock" empties the list and the size choice narrows nothing.
+    // The grid does not say which sizes are sold out, so every product counts as in stock and "Out of stock"
+    // empties the list. A product with no size list (the offline fallback) is not narrowed by the size choice.
     const stockOk = !stock.length || stock.includes("In stock");
     const items = (stockOk ? base : [])
         .filter((p) => !cats.length || cats.includes(p.category))
         .filter((p) => !colors.length || colors.includes(colorOf(p) ?? ""))
+        .filter((p) => !sizes.length || !p.sizes?.length || sizes.some((s) => p.sizes!.includes(s)))
         .filter((p) => priceOf(p) >= pmin && priceOf(p) <= pmax);
     if (sort === "low") items.sort((a, b) => priceOf(a) - priceOf(b));
     if (sort === "high") items.sort((a, b) => priceOf(b) - priceOf(a));
@@ -160,7 +164,7 @@ function CollectionPage({ handle }: { handle: string }) {
                             ))}
                         </Facet>
                         <Facet title="Size">
-                            {SIZES.map((v) => (
+                            {sizeChoices.map((v) => (
                                 <li key={v}><button onClick={() => setSizes(toggle(sizes, v))} className={row(sizes.includes(v))}>{v}</button></li>
                             ))}
                         </Facet>

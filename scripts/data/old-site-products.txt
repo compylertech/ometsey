@@ -1,0 +1,63 @@
+# Products as listed on the old site (ometsey.com), supplied by the client on 2026-11-30.
+# name | categories | price (GHS) | sizes in stock | stock status | notes
+Aba Shorts set | Refined Basics, Two piece | 1,300.00 | 12, 14 | Partial | Out of stock: 6, 8, 10, 16, 18
+Aba Trouser set | Refined Basics, Two piece | 1,500.00 | 10, 14, 16 | Partial | Out of stock: 12
+Afriyie | Dress | 1,500.00 | 10, 12, 14 | Partial | Out of stock: 8, 16, 18
+Amal Short Set | Sets | 650.00 | 10, 12, 16 | Partial | Out of stock: 14
+Amal Trouser Set | Amal set, Sets | 800.00 | 8, 14, 16 | In stock |
+Anna | Refined Basics, Two piece | 1,200.00 | 12, 16 | In stock |
+Anna trouser set | Refined Basics II, Two piece | 1,450.00 | 10, 12, 14, 16 | Partial | Out of stock: 6, 8, 18, 20, 22
+Araba-Beige | Refined Basics II, Two piece | 1,850.00 | 10, 14, 16 | Partial | Out of stock: 6, 8, 12, 18, 20, 22
+Araba-Plaid | Refined Basics II, Two piece | 1,500.00 | 8, 10, 12, 14, 16 | Partial | Out of stock: 6, 18, 20, 22
+Baaba-Beige | Maxi dress, Refined Basics II | 2,200.00 | 10, 18 | Partial | Out of stock: 6, 8, 12, 14, 16
+Baaba-Blush | Maxi dress, Refined Basics II | 2,000.00 | 8, 10, 12, 18 | Partial | Out of stock: 6, 14, 16, 20, 22
+Baaba-Tan | Long dress | 2,000.00 | 18 | Partial | Out of stock: 6, 8, 10, 12, 14, 16, 20, 22
+Batik Wrap Top | Tops, Verses of Versatile | 800.00 | 8, 10, 14 | Partial | Out of stock: 6, 12, 16
+Dede | Refined Basics, Tunic | 1,000.00 | 10, 12, 14 | In stock |
+Enyo Pant | Pants, Verses of Versatile | 1,200.00 | 8, 10, 12, 16 | Partial | Out of stock: 6, 14, 18
+Henewa Three Piece Set | Refined Basics II, Three piece set | 3,000.00 | 10, 12, 14, 16 | Partial | Out of stock: 6, 8, 18, 20, 22
+Henewa-White | Dress | 1,250.00 | 8, 16 | Partial | Out of stock: 10, 12, 14, 18
+Henewa-Black | Dress | 1,250.00 | 12, 14, 16, 18 | Partial | Out of stock: 6, 8, 10
+Hilly | Dress, Refined Basics II | 1,850.00 | 8, 10, 12, 14, 16, 18, 20, 22 | Partial | Out of stock: 6
+Ivy-Sage | Dress | 1,200.00 | 10, 12, 14 | Partial | Out of stock: 6, 8, 16, 18
+Ivy Pant | Pants, Refined Basics, Wide leg pant | 1,100.00 | None | Out of stock | All sizes out of stock: 8, 10, 12, 14, 16, 18
+Ivy Pant Set | Refined Basics, Sets | 1,750.00 | 8, 10, 12, 14 | Partial | Out of stock: 16
+Ivy Top | Refined Basics, Tops | 750.00 | None | Out of stock | All sizes out of stock: 8, 10, 12, 14, 16
+Ivy-Black | Dress | 1,200.00 | 8, 10, 12, 16 | Partial | Out of stock: 6, 14, 18
+June Set-Black | Corset dress, Verses of Versatile | 1,700.00 | 10, 12, 14, 16 | Partial | Out of stock: 6, 8, 18
+June Set-Burgundy | Corset dress, Verses of Versatile | 1,700.00 | 10, 12, 16 | Partial | Out of stock: 6, 8, 14, 18
+June Set-Denim blue | Corset dress, Verses of Versatile | 1,700.00 | 10, 14, 16 | Partial | Out of stock: 6, 8, 12, 18
+Kumiwaa-Chiffon (Kaftan only) | Kaftan, Refined Basics II | 1,200.00 | 8, 10, 12, 14, 18 | Partial | Out of stock: 6, 16, 20, 22
+Kumiwaa-Linen | Kaftan, Refined Basics II | 1,350.00 | 10, 12, 14, 16 | Partial | Out of stock: 6, 8, 18, 20, 22
+Luna Corset Skirt | Skirts | 1,000.00 | 12 | Partial | Out of stock: 10, 14
+Marie-Midi | Refined Basics II, Two piece | 2,200.00 | 10, 12, 14 | Partial | Out of stock: 6, 8, 16, 18
+Marie-Mini | Refined Basics II, Two piece | 2,000.00 | 8, 10, 14 | Partial | Out of stock: 6, 12, 16
+Mirekua-Black | Dress, Maxi dress, Refined Basics | 1,750.00 | 8, 12, 14 | Partial | Out of stock: 10, 16
+Mirekua-Olive | Dress, Maxi dress, Refined Basics | 1,750.00 | 8, 12, 14, 16 | Partial | Out of stock: 10
+Mona Trouser Set | Sets, Trousers, Wide leg pant | 1,200.00 | 8, 10 | Partial | Out of stock: 12
+Niella | Two piece, Verses of Versatile | 1,650.00 | None | Out of stock | All sizes out of stock: 8, 10, 12, 14, 16, 18
+Niella-Black | Two piece, Verses of Versatile | 1,800.00 | 10, 12, 14 | Partial | Out of stock: 6, 8, 16, 18
+Ohemaa-Burnt Orange | Sets, Two piece | 1,750.00 | 10, 12, 14, 16 | Partial | Out of stock: 8, 18
+Ohemaa-Ivory | Two piece | 1,750.00 | 8, 10, 12, 14 | Partial | Out of stock: 16, 18
+Ohemaa-Mustard | Two piece | 1,750.00 | 8, 10, 12, 14 | Partial | Out of stock: 6, 16, 18, 20
+Ohemaa-Olive | Sets, Two piece | 1,750.00 | 8, 10, 12, 14, 16 | Partial | Out of stock: 6, 18
+Otubea-Black | Dress | 1,250.00 | 8, 10, 12, 14, 16 | In stock |
+Otubea-Denim | Dress, Refined Basics II | 2,000.00 | 8, 12, 14, 16 | Partial | Out of stock: 6, 10, 18, 20, 22
+Otubea-Neutral | Dress, Maxi dress, Refined Basics | 1,300.00 | None | Out of stock | All sizes out of stock: 8, 10, 12, 14, 16, 18
+Rama | Dress, Refined Basics II | 1,850.00 | 12, 14, 16, 18 | Partial | Out of stock: 6, 8, 10, 20
+Rena-Beige | Mini dress | 1,000.00 | 8, 10, 12, 14, 16 | Partial | Out of stock: 6, 18
+Rena-Black | Dress, Mini dress, Refined Basics | 1,000.00 | 8, 12, 16 | Partial | Out of stock: 6, 10, 14, 18
+Riwah | Dress, Maxi dress, Refined Basics | 1,450.00 | 8, 10, 12, 14 | Partial | Out of stock: 16, 18
+Riwah-Black | Maxi dress | 1,450.00 | 8, 10, 12, 14 | Partial | Out of stock: 16, 18
+Rudo | Two piece, Verses of Versatile | 2,000.00 | 8, 10 | Partial | Out of stock: 6, 12, 14, 16, 18
+Sena-Long | Refined Basics II, Two piece | 1,850.00 | 8, 10, 12, 14, 16 | In stock |
+Sena-Mini | Refined Basics II, Two piece | 1,500.00 | 10, 12, 14 | Partial | Out of stock: 16
+Seyi-Sage | Sets | 1,200.00 | 16 | In stock |
+Shannon | Dress, Refined Basics II | 1,350.00 | 8, 12, 14 | Partial | Out of stock: 6, 10, 16, 18, 20, 22
+Shika Shorts Set | Sets | 1,000.00 | 10, 12 | In stock | Shows a 20% Off badge, but only one price is listed
+Shika Trouser set-Brocade | Two piece, Verses of Versatile | 1,600.00 | 8, 12 | Partial | Out of stock: 6, 10, 14, 16, 18, 20. On sale (regular price GHS 2,000)
+Solace | Dress | 1,000.00 | 8, 10, 12, 14, 16 | In stock |
+Zayda | Dress | 1,200.00 | 10, 14 | In stock | Only 5 left
+Zeina – Marble Print | Two piece | 1,200.00 | 8, 10 | Partial | Out of stock: 12, 14
+Zeina-Black | Refined Basics II, Two piece | 2,000.00 | 10, 12, 14, 16 | Partial | Out of stock: 6, 8, 18, 20, 22
+Zeina-Burgundy | Refined Basics II, Two piece | 2,000.00 | 8, 10, 12, 14 | Partial | Out of stock: 16, 18

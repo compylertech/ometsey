@@ -49,11 +49,14 @@ export function OrderCard({ order }: { order: OrderStatusResponse }) {
             <div className="divide-y divide-[var(--om-border)]">
                 {order.items.map((i, n) => {
                     const { title, size } = splitName(i.name);
-                    const product = productOfSku(i.sku, products);
+                    const product = (i.productSlug ? products.find((p) => p.handle === i.productSlug) : undefined) ?? productOfSku(i.sku, products);
+                    const photo = i.image || product?.images[0];
+                    const buySize = (i.size || size || "").replace(/^UK\s*/i, "");
+                    const gone = i.available === false || (!!i.productSlug && !product);
                     return (
                         <div key={`${i.sku}-${n}`} className="flex flex-wrap items-center gap-6 px-7 py-6">
-                            {product?.images[0]
-                                ? <img src={product.images[0]} alt={title} className="h-[132px] w-[104px] object-cover" loading="lazy" />
+                            {photo
+                                ? <img src={photo} alt={title} className="h-[132px] w-[104px] object-cover" loading="lazy" />
                                 : <div className="h-[132px] w-[104px] bg-[var(--om-surface-muted)]" aria-hidden="true" />}
                             <div className="flex-[1_1_220px]">
                                 <div className="serif text-[24px] leading-tight">{title}</div>
@@ -62,7 +65,9 @@ export function OrderCard({ order }: { order: OrderStatusResponse }) {
                             </div>
                             <div className="flex flex-wrap gap-2.5">
                                 <Link to={detail} className="btn-solid">{order.paid ? "Track order" : "View order"}</Link>
-                                {product && size && <button className="btn-line" onClick={() => add(product.handle, size.replace(/^UK\s*/i, ""))}>Buy again</button>}
+                                {product && buySize && (gone
+                                    ? <span className="inline-flex min-h-11 items-center text-[12px] text-[var(--om-muted)]">No longer available</span>
+                                    : <button className="btn-line" onClick={() => add(product.handle, buySize)}>Buy again</button>)}
                             </div>
                         </div>
                     );

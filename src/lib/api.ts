@@ -49,3 +49,23 @@ export function createCheckout(payload: CheckoutRequest, token?: string | null):
 export function fetchOrderStatus(reference: string, signal?: AbortSignal): Promise<OrderStatusResponse> {
     return request<OrderStatusResponse>(`/orders/${encodeURIComponent(reference)}`, signal);
 }
+
+/** How to reach the shop, from the shop's own settings. A field it has not set is null. */
+export interface ShopContact { name: string | null; website: string | null; email: string | null; phone: string | null; instagram: string | null; address: string | null }
+export function fetchShopContact(signal?: AbortSignal): Promise<ShopContact> {
+    return request<ShopContact>("/shop", signal);
+}
+
+/** The contact form. `website` is the hidden spam trap: it must stay empty for a real visitor. */
+export async function sendContactMessage(input: { name: string; email: string; message: string; website?: string }): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/api/v1/storefront/contact`, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", "X-Tenant-Id": TENANT_ID },
+        body: JSON.stringify(input),
+    });
+    if (response.status === 429) throw new Error("You have sent a few messages already. Please try again later, or email us directly.");
+    if (response.ok) return;
+    let message = "We couldn’t send your message. Please try again, or email us directly.";
+    try { const body = await response.json(); if (response.status === 400 && body?.error?.details) message = Object.values(body.error.details as Record<string, string>).join(" "); } catch { /* keep the default */ }
+    throw new Error(message);
+}

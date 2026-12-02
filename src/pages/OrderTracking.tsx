@@ -1,9 +1,10 @@
 import { useState } from "react"
 import { Field, OutlineButton, PageShell } from "@/components/Form"
-import { STORE } from "@/data/catalog"
+import { useContact } from "@/store/contact"
 
 export function OrderTracking() {
     const [tried, setTried] = useState(false);
+    const { email } = useContact();
     return (
         <PageShell title="Order tracking">
             <div className="mx-auto max-w-xl">
@@ -16,7 +17,7 @@ export function OrderTracking() {
                     <div className="text-center"><OutlineButton type="submit">Track</OutlineButton></div>
                     {tried && (
                         <p className="text-center text-[12px] leading-5 text-black/60">
-                            Live tracking isn’t connected to the store yet. Please email <a href={`mailto:${STORE.email}`} className="underline">{STORE.email}</a> with your order ID and we will update you.
+                            Live tracking isn’t connected to the store yet. Please email <a href={`mailto:${email}`} className="underline">{email}</a> with your order ID and we will update you.
                         </p>
                     )}
                 </form>

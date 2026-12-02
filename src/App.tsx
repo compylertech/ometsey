@@ -18,6 +18,7 @@ import { Gallery } from "@/pages/Gallery"
 import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
 import { Account } from "@/pages/Account"
+import { useContact } from "@/store/contact"
 import { ResetPassword, VerifyEmail } from "@/pages/account/EmailLinks"
 import { Wishlist } from "@/pages/Wishlist"
 import { Blog } from "@/pages/Blog"
@@ -41,6 +42,8 @@ function ShopLoader() {
     const loadCollections = useShop((s) => s.loadCollections);
     useEffect(() => { void load(currency); }, [currency, load]);
     useEffect(() => { void loadCollections(); }, [loadCollections]);
+    const loadContact = useContact((c) => c.load);
+    useEffect(() => { void loadContact(); }, [loadContact]);
     return null;
 }
 

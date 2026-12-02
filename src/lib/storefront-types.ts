@@ -183,6 +183,13 @@ export interface OrderStatusItem {
     quantity: number;
     unitPrice: number;
     totalPrice: number;
+    // Only on a signed-in customer's own orders: what is needed to put the line in the basket again.
+    productSlug?: string | null;
+    image?: string | null;
+    size?: string | null;
+    colourway?: string | null;
+    /** False when the piece is off sale, switched off or sold out. */
+    available?: boolean;
 }
 
 export interface OrderStatusResponse {

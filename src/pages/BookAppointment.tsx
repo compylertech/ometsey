@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Area, Field, OutlineButton, PageShell } from "@/components/Form"
-import { STORE } from "@/data/catalog"
+import { useContact } from "@/store/contact"
 import { mailto, readForm } from "@/lib/mailto"
 
 // Terms are those the FAQ publishes for the bespoke service.
@@ -13,6 +13,7 @@ const TERMS = [
 
 export function BookAppointment() {
     const [sent, setSent] = useState(false);
+    const { email } = useContact();
     return (
         <PageShell title="Book an appointment">
             <div className="mx-auto grid max-w-5xl gap-16 md:grid-cols-2">
@@ -38,7 +39,7 @@ export function BookAppointment() {
                     <Field label="Occasion" />
                     <Area label="Tell us about your vision" />
                     <OutlineButton type="submit">Request appointment</OutlineButton>
-                    {sent && <p className="text-[12px] text-black/60">Your email app should have opened with the request ready to send to {STORE.email}. We will confirm a time with you.</p>}
+                    {sent && <p className="text-[12px] text-black/60">Your email app should have opened with the request ready to send to {email}. We will confirm a time with you.</p>}
                 </form>
             </div>
         </PageShell>

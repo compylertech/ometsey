@@ -4,6 +4,7 @@ import { ReturnFlow } from "@/components/account/ReturnFlow"
 import { Message } from "@/components/account/ui"
 import { downloadInvoice } from "@/lib/customer-api"
 import { useApi } from "@/lib/use-api"
+import { useContact } from "@/store/contact"
 import { StatusPill } from "@/components/account/OrderCard"
 import { useOrders } from "@/components/account/AccountLayout"
 import { ACCOUNT, STEPS, dateOf, dateTimeOf, productOfSku, safeLink, splitName, stepsReached } from "@/lib/account"
@@ -22,6 +23,7 @@ export function OrderDetail() {
     const add = useCart((c) => c.add);
     const order = orders?.find((o) => o.orderNumber === orderNumber);
     const api = useApi();
+    const contact = useContact();
     const [returning, setReturning] = useState(false);
     const [filed, setFiled] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -61,7 +63,7 @@ export function OrderDetail() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                     {order.paid && <button onClick={() => void invoice()} disabled={saving} className="btn-line">{saving ? "Preparing…" : "Download invoice"}</button>}
-                    <Link to="/pages/contact-us" className="btn-solid">Contact client care</Link>
+                    <a href={`mailto:${contact.email}?subject=${encodeURIComponent(`Order ${order.orderNumber}`)}`} className="btn-solid">Contact client care</a>
                 </div>
             </div>
             {invoiceError && <div aria-live="polite"><Message error={invoiceError} /></div>}
@@ -104,14 +106,20 @@ export function OrderDetail() {
                         <div className="divide-y divide-[var(--om-border)]">
                             {order.items.map((i, n) => {
                                 const { title, size } = splitName(i.name);
-                                const product = productOfSku(i.sku, products);
+                                // The backend says what each line is; the older guess from the SKU only fills in when it doesn't.
+                                const product = (i.productSlug ? products.find((p) => p.handle === i.productSlug) : undefined) ?? productOfSku(i.sku, products);
+                                const photo = i.image || product?.images[0];
+                                const buySize = (i.size || size || "").replace(/^UK\s*/i, "");
+                                const gone = i.available === false || (!!i.productSlug && !product);
                                 return (
                                     <div key={`${i.sku}-${n}`} className="flex flex-wrap items-center gap-5 px-7 py-5">
-                                        {product?.images[0] ? <img src={product.images[0]} alt={title} className="h-[104px] w-20 object-cover" loading="lazy" /> : <div className="h-[104px] w-20 bg-[var(--om-surface-muted)]" aria-hidden="true" />}
+                                        {photo ? <img src={photo} alt={title} className="h-[104px] w-20 object-cover" loading="lazy" /> : <div className="h-[104px] w-20 bg-[var(--om-surface-muted)]" aria-hidden="true" />}
                                         <div className="flex-[1_1_200px]">
                                             <div className="serif text-[22px] leading-tight">{title}</div>
                                             <div className="text-[var(--om-muted)]">{size ? `${size} · ` : ""}Qty {i.quantity}</div>
-                                            {product && size && <button className="mt-1 text-[12px] underline" onClick={() => add(product.handle, size.replace(/^UK\s*/i, ""))}>Buy again</button>}
+                                            {product && buySize && (gone
+                                                ? <span className="mt-1 block text-[12px] text-[var(--om-muted)]">No longer available</span>
+                                                : <button className="mt-1 text-[12px] underline" onClick={() => add(product.handle, buySize)}>Buy again</button>)}
                                         </div>
                                         <div className="font-semibold">{fmt(i.totalPrice, order.currency)}</div>
                                     </div>

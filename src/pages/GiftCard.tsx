@@ -1,11 +1,12 @@
 import { useState } from "react"
 import { Area, Field, OutlineButton, PageShell } from "@/components/Form"
-import { STORE } from "@/data/catalog"
+import { useContact } from "@/store/contact"
 import { useMoney } from "@/store/market"
 import { mailto, readForm } from "@/lib/mailto"
 
 export function GiftCard() {
     const [sent, setSent] = useState(false);
+    const { email } = useContact();
     const { currency } = useMoney();
     return (
         <PageShell title="Gift card">
@@ -24,7 +25,7 @@ export function GiftCard() {
                     <Field label="Your email" type="email" required />
                     <Area label="Message to the recipient" />
                     <div className="text-center"><OutlineButton type="submit">Request gift card</OutlineButton></div>
-                    {sent && <p className="text-center text-[12px] text-black/60">Your email app should have opened with the request ready to send to {STORE.email}.</p>}
+                    {sent && <p className="text-center text-[12px] text-black/60">Your email app should have opened with the request ready to send to {email}.</p>}
                 </form>
             </div>
         </PageShell>

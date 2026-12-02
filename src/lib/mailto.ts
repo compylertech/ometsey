@@ -1,9 +1,9 @@
-import { STORE } from "@/data/catalog"
+import { useContact } from "@/store/contact"
 
 /** Forms with no backend yet open the visitor's email app, addressed to the store. */
 export function mailto(subject: string, fields: Record<string, string>) {
     const body = Object.entries(fields).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
-    window.location.href = `mailto:${STORE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${useContact.getState().email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /** Reads a form into a { label: value } record, using each control's placeholder or aria-label. */

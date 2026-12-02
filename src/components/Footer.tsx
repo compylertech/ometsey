@@ -1,11 +1,13 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { FOOTER_GROUPS, STORE } from "@/data/catalog"
+import { FOOTER_GROUPS } from "@/data/catalog"
+import { useContact } from "@/store/contact"
 import { useMenu } from "@/lib/menu"
 
 export function Footer() {
     const [sent, setSent] = useState(false);
     const menu = useMenu();
+    const contact = useContact();
     // The Shopping column lists the live collections, after the two fixed links and before Track Your Order.
     const groups = FOOTER_GROUPS.map((g) => g.heading !== "Shopping" ? g : {
         ...g,
@@ -45,9 +47,9 @@ export function Footer() {
                     ))}
                     <div>
                         <h4 className="label-wide mb-5">Store Details</h4>
-                        <p className="label py-1.5 text-black/70">{STORE.phone}</p>
-                        <p className="label py-1.5 normal-case text-black/70">{STORE.address}</p>
-                        <a href={`mailto:${STORE.email}`} className="label block py-1.5 normal-case text-black/70 hover:text-black">{STORE.email}</a>
+                        <p className="label py-1.5 text-black/70">{contact.phone}</p>
+                        <p className="label py-1.5 normal-case text-black/70">{contact.address}</p>
+                        <a href={`mailto:${contact.email}`} className="label block py-1.5 normal-case text-black/70 hover:text-black">{contact.email}</a>
                     </div>
                 </div>
                 <div>

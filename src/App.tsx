@@ -18,6 +18,7 @@ import { Gallery } from "@/pages/Gallery"
 import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
 import { Account } from "@/pages/Account"
+import { ResetPassword, VerifyEmail } from "@/pages/account/EmailLinks"
 import { Wishlist } from "@/pages/Wishlist"
 import { Blog } from "@/pages/Blog"
 import { Cart } from "@/pages/Cart"
@@ -48,7 +49,7 @@ const ACCOUNT_PATH = "/pages/my-account";
 export default function App() {
     // The account page is a full-screen split layout with its own way back, like the reference.
     const { pathname } = useLocation();
-    const bare = pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`) || pathname.startsWith("/admin");
+    const bare = pathname === "/reset-password" || pathname === "/verify-email" || pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`) || pathname.startsWith("/admin");
     if (pathname.startsWith("/admin")) return <Routes><Route path="/admin/*" element={<AdminApp />} /></Routes>;
     return (
         <>
@@ -72,6 +73,8 @@ export default function App() {
                     <Route path="/pages/gift-card" element={<GiftCard />} />
                     <Route path="/pages/order-tracking" element={<OrderTracking />} />
                     <Route path={`${ACCOUNT_PATH}/*`} element={<Account />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    <Route path="/verify-email" element={<VerifyEmail />} />
                     <Route path="/pages/wishlist" element={<Wishlist />} />
                     <Route path="/pages/blog" element={<Blog />} />
                     <Route path="/pages/:slug" element={<Page />} />

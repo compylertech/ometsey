@@ -166,3 +166,18 @@ export async function downloadInvoice(token: string, orderNumber: string): Promi
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+// ---- Links in emails ---------------------------------------------------------------------------
+
+/** Whether a reset link's token can still be used. Checked first so an old link is explained before anyone types a password. */
+export async function isResetTokenValid(token: string): Promise<boolean> {
+    return (await call<{ valid: boolean }>("/api/v1/credentials/reset-password", { query: { token } })).valid === true;
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<unknown> {
+    return call("/api/v1/credentials/reset-password", { body: { resetToken: token, newPassword, confirmPassword: newPassword } });
+}
+
+export async function verifyEmail(token: string): Promise<boolean> {
+    return (await call<{ verified: boolean }>("/api/v1/credentials/verify-email", { method: "POST", query: { token, tenant: TENANT_ID } })).verified === true;
+}

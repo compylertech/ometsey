@@ -66,3 +66,27 @@
 
 /* Admin tables: a quiet row hover so long lists stay scannable. */
 .admin tbody tr:hover { background: var(--a-subtle); }
+
+/* Customer account area: the handoff's tokens, scoped so the rest of the storefront is untouched. */
+.acct {
+  --om-bg: #fbf9f4; --om-surface: #fff; --om-surface-muted: #f4f0e8;
+  --om-ink: #1c1b19; --om-ink-soft: #5b574f; --om-muted: #6b665d;
+  --om-border: #e7e2d8; --om-border-strong: #cfc8ba;
+  --om-navy: #2b3a4a; --om-sand: #d9cfbd;
+  --om-success-fg: #1f5a3d; --om-success-bg: #e3efe6; --om-warn-fg: #8a3b12; --om-danger: #9b2c2c;
+  background: var(--om-bg); color: var(--om-ink); min-height: 100vh; line-height: 1.6;
+}
+.acct .serif { font-family: "Cormorant Garamond", Georgia, serif; }
+.acct .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--om-muted); }
+.acct :focus-visible { outline: 2px solid var(--om-navy); outline-offset: 2px; }
+.acct .btn-solid, .acct .btn-line {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 26px;
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; text-decoration: none; transition: opacity .2s, background .2s, color .2s;
+}
+.acct .btn-solid { background: var(--om-ink); color: var(--om-bg); border: 1px solid var(--om-ink); }
+.acct .btn-solid:hover:not(:disabled) { opacity: .85; }
+.acct .btn-line { border: 1px solid var(--om-ink); color: var(--om-ink); background: transparent; }
+.acct .btn-line:hover:not(:disabled) { background: var(--om-ink); color: var(--om-bg); }
+.acct .btn-solid:disabled, .acct .btn-line:disabled { opacity: .45; cursor: not-allowed; }
+.acct .field { width: 100%; min-height: 48px; border: 1px solid var(--om-border-strong); background: var(--om-surface); padding: 0 14px; font-size: 14px; color: var(--om-ink); }
+.acct .field:focus { border-color: var(--om-navy); }

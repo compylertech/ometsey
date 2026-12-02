@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 // local imports
-import { UnauthorizedError, deleteEmailTemplate, duplicateEmailTemplate, fetchEmailLog, fetchEmailTemplates } from "../../api";
+import { UnauthorizedError, deleteEmailTemplate, duplicateEmailTemplate, fetchEmailLog, fetchEmailTemplate, fetchEmailTemplates, resendEmail, updateEmailTemplate } from "../../api";
 import { useAdminData } from "../../data";
 import { ADMIN } from "../../model";
 import { Card, Empty, Notice, PageHead, StatePill, Tabs, Td, Th, btn, btnSolid, fmtDateTime, linkBtn } from "../../ui";
@@ -65,6 +65,37 @@ export function EmailsHome() {
         }
     }
 
+    /** Switches an email on or off from the list. The saved subject and content are sent back unchanged. */
+    async function setEnabled(key: string, enabled: boolean) {
+        setBusy(key);
+        setError(null);
+        try {
+            const full = await fetchEmailTemplate(token, key);
+            await updateEmailTemplate(token, key, { subject: full.subject, blocks: full.blocks, enabled });
+            await load();
+        } catch (err) {
+            if (err instanceof UnauthorizedError) return unauthorized();
+            setError((err as Error).message);
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    /** Sends a failed order email again, then replaces that row with what happened this time. */
+    async function resend(id: string) {
+        setBusy(id);
+        setError(null);
+        try {
+            const row = await resendEmail(token, id);
+            setLog((rows) => rows && (row.id === id ? rows.map((r) => (r.id === id ? row : r)) : [row, ...rows.filter((r) => r.id !== id)]));
+        } catch (err) {
+            if (err instanceof UnauthorizedError) return unauthorized();
+            setError((err as Error).message);
+        } finally {
+            setBusy(null);
+        }
+    }
+
     async function remove(key: string) {
         setBusy(key);
         try {
@@ -84,7 +115,7 @@ export function EmailsHome() {
             <PageHead title="Emails" subtitle="The emails your customers receive">
                 <Link to={`${ADMIN}/emails/new`} className={`${btnSolid} no-underline`}>New email</Link>
             </PageHead>
-            {error && <div className="mb-5"><Notice tone="error">Couldn’t load the emails: {error} <button className={linkBtn} onClick={() => void load()}>Try again</button></Notice></div>}
+            {error && <div className="mb-5"><Notice tone="error">{error} <button className={linkBtn} onClick={() => void load()}>Reload</button></Notice></div>}
 
             <div className="mb-5">
                 <Tabs<Tab>
@@ -100,7 +131,7 @@ export function EmailsHome() {
 
             {tab === "automatic" && (
                 <>
-                    <div className="mb-5"><Notice>These are sent by the system when something happens to an order. Each one starts <strong>off</strong>: open it, read the wording, send yourself a test, then switch it on. They are only sent for orders paid or shipped after you switch them on.</Notice></div>
+                    <div className="mb-5"><Notice>These are sent by the system when something happens to an order. Use <strong>Switch on</strong> or <strong>Switch off</strong> to control each one. An email is only sent for orders paid or shipped while it is on.</Notice></div>
                     <Card flush>
                         {templates === null ? <Empty>Loading…</Empty> : system.length === 0 ? <Empty>No automatic emails yet.</Empty> : (
                             <div className="overflow-x-auto">
@@ -110,7 +141,12 @@ export function EmailsHome() {
                                         <tr key={t.key} className="border-t border-[var(--a-border-soft)]">
                                             <Td className="font-medium">{t.name}</Td>
                                             <Td className="text-black/60">{t.subject}</Td>
-                                            <Td>{onOff(t.enabled)}</Td>
+                                            <Td>
+                                                <span className="inline-flex items-center gap-3">
+                                                    {onOff(t.enabled)}
+                                                    <button className={linkBtn} disabled={busy === t.key} onClick={() => void setEnabled(t.key, !t.enabled)}>{busy === t.key ? "…" : t.enabled ? "Switch off" : "Switch on"}</button>
+                                                </span>
+                                            </Td>
                                             <Td className="text-black/55">{t.updatedAt ? fmtDateTime(t.updatedAt) : "—"}</Td>
                                             <Td right><Link to={`${ADMIN}/emails/edit/${encodeURIComponent(t.key)}`} className={btn + " no-underline"}>Edit</Link></Td>
                                         </tr>))}</tbody>
@@ -165,7 +201,7 @@ export function EmailsHome() {
                     {log === null ? <Empty>Loading…</Empty> : log.length === 0 ? <Empty>Nothing has been sent yet.</Empty> : (
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[760px] border-collapse">
-                                <thead><tr><Th>When</Th><Th>Email</Th><Th>To</Th><Th>Status</Th><Th>Note</Th></tr></thead>
+                                <thead><tr><Th>When</Th><Th>Email</Th><Th>To</Th><Th>Status</Th><Th>Note</Th><Th /></tr></thead>
                                 <tbody>{log.map((r) => (
                                     <tr key={r.id} className="border-t border-[var(--a-border-soft)]">
                                         <Td className="whitespace-nowrap text-black/55">{fmtDateTime(r.sentAt ?? r.createdAt)}</Td>
@@ -173,6 +209,8 @@ export function EmailsHome() {
                                         <Td>{r.recipientEmail}</Td>
                                         <Td><StatePill label={STATUS[r.status]?.label ?? r.status} color={STATUS[r.status]?.color ?? "var(--a-st-ref)"} /></Td>
                                         <Td className="text-[12.5px] text-black/55">{r.error ?? ""}</Td>
+                                        <Td right>{r.status === "FAILED" && (r.batchId || templates?.find((t) => t.key === r.templateKey)?.system)
+                                            ? <button className={linkBtn} disabled={busy === r.id} onClick={() => void resend(r.id)}>{busy === r.id ? "Sending…" : "Send again"}</button> : null}</Td>
                                     </tr>))}</tbody>
                             </table>
                         </div>

@@ -455,6 +455,10 @@ export const startEmailBroadcast = (token: string, key: string, payload: Broadca
     request<Broadcast>(emailPath(key, "/send"), { method: "POST", body: JSON.stringify(payload) }, token);
 export const fetchEmailBroadcast = (token: string, batchId: string) =>
     request<Broadcast>(`${EMAIL_BASE}/batches/${encodeURIComponent(batchId)}`, { method: "GET" }, token);
+/** Sends a failed automatic order email again. Never retried by the client: a repeat could email the customer twice. */
+export const resendEmail = (token: string, logId: string) =>
+    request<EmailLogRow>(`${EMAIL_BASE}/log/${encodeURIComponent(logId)}/resend`, { method: "POST" }, token);
+
 export const fetchEmailLog = (token: string, key?: string, limit = 100) => {
     const q = new URLSearchParams({ limit: String(limit), ...(key ? { key } : {}) });
     return request<EmailLogRow[]>(`${EMAIL_BASE}/log?${q}`, { method: "GET" }, token);

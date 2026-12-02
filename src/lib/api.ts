@@ -2,11 +2,11 @@ import { API_BASE_URL, TENANT_ID } from "@/config";
 import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
 /** The public storefront calls. They need only the tenant header; the backend wraps answers in { success, data }. */
-async function request<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
+async function request<T>(path: string, signal?: AbortSignal, body?: unknown, token?: string | null): Promise<T> {
     const response = await fetch(`${API_BASE_URL}/api/v1/storefront${path}`, {
         signal,
         method: body === undefined ? "GET" : "POST",
-        headers: { Accept: "application/json", "X-Tenant-Id": TENANT_ID, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+        headers: { Accept: "application/json", "X-Tenant-Id": TENANT_ID, ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
     });
     // A non-JSON body (a proxy error page, say) must not surface as a parse error.
@@ -41,8 +41,9 @@ export function fetchQuote(payload: QuoteRequest, signal?: AbortSignal): Promise
 }
 
 /** Creates the order and returns the hosted payment page to send the buyer to. */
-export function createCheckout(payload: CheckoutRequest): Promise<CheckoutResponse> {
-    return request<CheckoutResponse>("/checkout", undefined, payload);
+export function createCheckout(payload: CheckoutRequest, token?: string | null): Promise<CheckoutResponse> {
+    // The token is optional: with it the order is linked to the signed-in customer, without it this is a guest order.
+    return request<CheckoutResponse>("/checkout", undefined, payload, token);
 }
 
 export function fetchOrderStatus(reference: string, signal?: AbortSignal): Promise<OrderStatusResponse> {

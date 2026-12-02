@@ -3,6 +3,7 @@ import type { FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { Field, PageShell } from "@/components/Form"
 import { createCheckout, fetchProductDetail, fetchQuote } from "@/lib/api"
+import { useCustomer } from "@/store/customer"
 import { COUNTRIES } from "@/lib/countries"
 import type { CheckoutRequest, Quote } from "@/lib/storefront-types"
 import { useCart } from "@/store/cart"
@@ -82,7 +83,18 @@ export function Checkout() {
     const cur = rows[0]?.product.currency ?? currency;
     const subtotal = rows.reduce((n, r) => n + r.product.price * r.qty, 0);
 
+    const customer = useCustomer((c) => c.session?.user ?? null);
+    const getToken = useCustomer((c) => c.token);
     const [form, setForm] = useState<Form>(INITIAL);
+    // A signed-in customer starts with their own details; anything they have already typed is kept.
+    useEffect(() => {
+        if (!customer) return;
+        setForm((f) => ({
+            ...f,
+            firstName: f.firstName || customer.firstName, lastName: f.lastName || customer.lastName,
+            email: f.email || customer.email, phone: f.phone || customer.phoneNumber || "",
+        }));
+    }, [customer]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [attempted, setAttempted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -155,7 +167,7 @@ export function Checkout() {
                 callbackUrl: `${window.location.origin}/order-status`,
                 currency: cur,
             };
-            const result = await createCheckout(payload);
+            const result = await createCheckout(payload, await getToken());
             // The payment page appends ?reference= on return; keep a copy in case the buyer loses the query string.
             try { sessionStorage.setItem("ometsey-last-reference", result.reference); } catch { /* the query string still carries it */ }
             window.location.href = result.authorizationUrl;
@@ -186,6 +198,11 @@ export function Checkout() {
                 <div className="space-y-12">
                     <section>
                         <h2 className="label mb-4">Contact</h2>
+                        <p className="mb-4 text-[12px] text-black/60">
+                            {customer
+                                ? <>Signed in as {customer.email}. This order will be saved to your account.</>
+                                : <>Have an account? <Link to="/pages/my-account" state={{ from: "/checkout" }} className="ulink">Sign in</Link> to save this order to it.</>}
+                        </p>
                         <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                             <Row error={errors.firstName}><Field label="First name" autoComplete="given-name" {...text("firstName")} /></Row>
                             <Row error={errors.lastName}><Field label="Last name" autoComplete="family-name" {...text("lastName")} /></Row>

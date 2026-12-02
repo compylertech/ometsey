@@ -201,6 +201,23 @@ export interface OrderStatusResponse {
     settlementAmount: number | null;
     placedAt: string | null;
     items: OrderStatusItem[];
+    // Only present on a signed-in customer's own orders (the public lookup by payment reference leaves them out).
+    paidAt?: string | null;
+    /** "Card", "Mobile money" or "Bank transfer"; absent when the payment record doesn't say. */
+    paymentMethod?: string | null;
+    fulfillmentStatus?: string | null;
+    shippedAt?: string | null;
+    deliveredAt?: string | null;
+    carrier?: string | null;
+    trackingNumber?: string | null;
+    trackingUrl?: string | null;
+    shipToName?: string | null;
+    shipToAddress?: string | null;
+    shipToCity?: string | null;
+    shipToRegion?: string | null;
+    shipToCountry?: string | null;
+    /** The recipient's phone with all but the last four digits hidden. */
+    shipToPhoneMasked?: string | null;
 }
 
 /** One chosen variant in the basket. Prices here are for display only; the server prices the order. */

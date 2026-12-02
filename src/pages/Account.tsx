@@ -13,7 +13,7 @@ export function Account() {
     const signedIn = useCustomer((c) => !!c.session);
     const { pathname } = useLocation();
     useEffect(() => { document.title = signedIn ? "My account | Ometsey" : "Sign in | Ometsey"; }, [signedIn, pathname]);
-    if (!signedIn) return <Auth next={pathname} />;
+    if (!signedIn) return <Auth />;
     return (
         <Routes>
             <Route element={<AccountLayout />}>

@@ -40,3 +40,9 @@ export const dateOf = (iso: string | null) =>
 
 /** Whether the order was paid for: the only ones that count towards "total spent". */
 export const isPaid = (o: OrderStatusResponse) => o.paid && o.orderStatus !== "CANCELLED" && o.orderStatus !== "REFUNDED";
+
+export const dateTimeOf = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+
+/** A tracking link is only followed if it is a web address, never anything else a record might hold. */
+export const safeLink = (url: string | null | undefined) => (url && /^https?:\/\//i.test(url) ? url : null);

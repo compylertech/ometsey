@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom"
 import { StatusPill } from "@/components/account/OrderCard"
 import { useOrders } from "@/components/account/AccountLayout"
-import { ACCOUNT, STEPS, dateOf, productOfSku, splitName, stepsReached } from "@/lib/account"
+import { ACCOUNT, STEPS, dateOf, dateTimeOf, productOfSku, safeLink, splitName, stepsReached } from "@/lib/account"
 import { useCart } from "@/store/cart"
 import { useMoney } from "@/store/market"
 import { useProducts } from "@/store/shop"
@@ -30,6 +30,7 @@ export function OrderDetail() {
     }
     const reached = stepsReached(order);
     const count = order.items.reduce((n, i) => n + i.quantity, 0);
+    const stamps = [dateTimeOf(order.placedAt), dateTimeOf(order.paidAt), dateTimeOf(order.shippedAt), dateTimeOf(order.deliveredAt)];
     const closed = order.orderStatus === "CANCELLED" || order.orderStatus === "REFUNDED";
 
     return (
@@ -63,7 +64,13 @@ export function OrderDetail() {
                                                 </span>
                                                 <div>
                                                     <div className={done ? "font-semibold" : "text-[var(--om-muted)]"}>{STEPS[i]}</div>
-                                                    <div className="text-[12px] text-[var(--om-muted)]">{i === 0 ? dateOf(order.placedAt) : done ? "Done" : "Pending"}</div>
+                                                    <div className="text-[12px] text-[var(--om-muted)]">{done ? stamps[i] || "Done" : "Pending"}</div>
+                                                    {i === 2 && done && (order.carrier || order.trackingNumber) && (
+                                                        <div className="mt-1 text-[13px]">
+                                                            {[order.carrier, order.trackingNumber].filter(Boolean).join(" · ")}
+                                                            {safeLink(order.trackingUrl) && <> · <a href={safeLink(order.trackingUrl)!} target="_blank" rel="noopener noreferrer" className="underline">Track your parcel</a></>}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </li>
                                         );
@@ -110,6 +117,25 @@ export function OrderDetail() {
                             <p className="m-0 mt-3 text-[12px] text-[var(--om-muted)]">Charged as {fmt(order.settlementAmount, order.settlementCurrency)}.</p>
                         )}
                     </section>
+                    {(order.shipToName || order.shipToAddress || order.shipToCity) && (
+                        <section className="border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
+                            <h2 className="eyebrow m-0 mb-3">Delivery</h2>
+                            <address className="m-0 not-italic leading-6">
+                                {order.shipToName && <div className="font-medium">{order.shipToName}</div>}
+                                {order.shipToAddress && <div>{order.shipToAddress}</div>}
+                                {[order.shipToCity, order.shipToRegion].filter(Boolean).length > 0 && <div>{[order.shipToCity, order.shipToRegion].filter(Boolean).join(", ")}</div>}
+                                {order.shipToCountry && <div>{order.shipToCountry}</div>}
+                                {order.shipToPhoneMasked && <div className="text-[var(--om-muted)]">{order.shipToPhoneMasked}</div>}
+                            </address>
+                        </section>
+                    )}
+                    {order.paid && (order.paymentMethod || order.paidAt) && (
+                        <section className="border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
+                            <h2 className="eyebrow m-0 mb-3">Payment</h2>
+                            {order.paymentMethod && <div>{order.paymentMethod}</div>}
+                            {order.paidAt && <div className="text-[var(--om-muted)]">Paid {dateOf(order.paidAt)}</div>}
+                        </section>
+                    )}
                     <section className="border border-[var(--om-border)] bg-[var(--om-surface-muted)] p-7">
                         <h2 className="eyebrow m-0 mb-3">Returns &amp; alterations</h2>
                         <p className="m-0 text-[var(--om-ink-soft)]">Need a different size, an alteration or a return? Write to us with your order number and we will take care of it.</p>

@@ -52,7 +52,7 @@ export function AccountLayout() {
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                             Continue shopping
                         </Link>
-                        <Link to="/" className="serif pl-[0.32em] text-[26px] font-medium tracking-[0.32em] no-underline md:text-[30px]">OMETSEY</Link>
+                        <Link to="/" aria-label="Ometsey home" className="flex items-center"><img src="/images/brand/logo.png" alt="Ometsey" className="h-12 w-auto md:h-14" /></Link>
                         <button aria-label="Shopping bag" onClick={() => setBag(true)} className="grid size-11 place-items-center"><BagIcon /></button>
                     </div>
                 </header>

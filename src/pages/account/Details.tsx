@@ -1,22 +1,115 @@
+import { useState } from "react"
+import type { FormEvent } from "react"
 import { Link } from "react-router-dom"
+import { SessionExpired } from "@/lib/customer-api"
 import { useCustomer } from "@/store/customer"
 
-/** Who the account belongs to. Read-only for now: changing these goes through client care. */
-export function Details() {
+function Label({ id, children }: { id: string; children: string }) {
+    return <label htmlFor={id} className="mb-1.5 block text-[12px] font-medium">{children}</label>;
+}
+
+function Message({ error, ok }: { error: string | null; ok: string | null }) {
+    if (error) return <p role="alert" className="m-0 text-[13px] text-[var(--om-danger)]">{error}</p>;
+    if (ok) return <p role="status" className="m-0 bg-[var(--om-success-bg)] px-4 py-2.5 text-[13px] text-[var(--om-success-fg)]">{ok}</p>;
+    return null;
+}
+
+/** Name and phone, which the customer can change. Email stays as it is: it is what they sign in with. */
+function Profile() {
     const user = useCustomer((c) => c.session!.user);
-    const rows: [string, string | null | undefined][] = [["First name", user.firstName], ["Last name", user.lastName], ["Email", user.email], ["Phone", user.phoneNumber]];
+    const save = useCustomer((c) => c.saveProfile);
+    const signOut = useCustomer((c) => c.signOut);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [ok, setOk] = useState<string | null>(null);
+
+    async function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const get = (k: string) => String(f.get(k) ?? "").trim();
+        setError(null); setOk(null);
+        if (!get("firstName") || !get("lastName")) { setError("Please enter your first and last name."); return; }
+        setBusy(true);
+        try {
+            await save({ firstName: get("firstName"), lastName: get("lastName"), phoneNumber: get("phoneNumber") });
+            setOk("Your details are saved.");
+        } catch (err) {
+            if (err instanceof SessionExpired) signOut(); else setError((err as Error).message);
+        } finally { setBusy(false); }
+    }
+
+    return (
+        <form onSubmit={submit} noValidate className="border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
+            <h2 className="eyebrow m-0 mb-5">Personal information</h2>
+            <div className="grid gap-5 sm:grid-cols-2">
+                <div><Label id="d-first">First name</Label><input id="d-first" name="firstName" defaultValue={user.firstName} autoComplete="given-name" className="field" /></div>
+                <div><Label id="d-last">Last name</Label><input id="d-last" name="lastName" defaultValue={user.lastName} autoComplete="family-name" className="field" /></div>
+                <div className="sm:col-span-2">
+                    <Label id="d-email">Email</Label>
+                    <input id="d-email" value={user.email} readOnly aria-describedby="d-email-h" className="field bg-[var(--om-surface-muted)]" />
+                    <p id="d-email-h" className="mb-0 mt-1 text-[12px] text-[var(--om-muted)]">This is what you sign in with. To change it, <Link to="/pages/contact-us" className="underline">contact us</Link>.</p>
+                </div>
+                <div className="sm:col-span-2"><Label id="d-phone">Phone</Label><input id="d-phone" name="phoneNumber" type="tel" defaultValue={user.phoneNumber ?? ""} autoComplete="tel" className="field" /></div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+                <button type="submit" disabled={busy} className="btn-solid">{busy ? "Saving…" : "Save changes"}</button>
+                <Message error={error} ok={ok} />
+            </div>
+        </form>
+    );
+}
+
+function Password() {
+    const change = useCustomer((c) => c.changePassword);
+    const signOut = useCustomer((c) => c.signOut);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [ok, setOk] = useState<string | null>(null);
+
+    async function submit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const f = new FormData(form);
+        const current = String(f.get("current") ?? ""), next = String(f.get("next") ?? ""), again = String(f.get("again") ?? "");
+        setError(null); setOk(null);
+        if (!current) { setError("Enter your current password."); return; }
+        if (next.length < 8) { setError("Your new password needs at least 8 characters."); return; }
+        if (next !== again) { setError("The two new passwords don’t match."); return; }
+        if (next === current) { setError("Choose a password you haven’t used here before."); return; }
+        setBusy(true);
+        try {
+            await change(current, next);
+            form.reset();
+            setOk("Your password has been changed.");
+        } catch (err) {
+            if (err instanceof SessionExpired) signOut(); else setError(/current|incorrect|invalid|match/i.test((err as Error).message) ? "Your current password isn’t right." : (err as Error).message);
+        } finally { setBusy(false); }
+    }
+
+    return (
+        <form onSubmit={submit} noValidate className="border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
+            <h2 className="eyebrow m-0 mb-5">Password</h2>
+            <div className="grid max-w-md gap-5">
+                <div><Label id="p-cur">Current password</Label><input id="p-cur" name="current" type="password" autoComplete="current-password" className="field" /></div>
+                <div><Label id="p-new">New password</Label><input id="p-new" name="next" type="password" autoComplete="new-password" aria-describedby="p-new-h" className="field" /><p id="p-new-h" className="mb-0 mt-1 text-[12px] text-[var(--om-muted)]">At least 8 characters.</p></div>
+                <div><Label id="p-again">Confirm new password</Label><input id="p-again" name="again" type="password" autoComplete="new-password" className="field" /></div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+                <button type="submit" disabled={busy} className="btn-solid">{busy ? "Updating…" : "Update password"}</button>
+                <Message error={error} ok={ok} />
+            </div>
+        </form>
+    );
+}
+
+export function Details() {
     return (
         <section>
             <h1 className="serif m-0 mb-6 text-[40px] font-normal">Account details</h1>
-            <div className="max-w-xl border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
-                <dl className="m-0 grid gap-5">
-                    {rows.filter(([, v]) => v).map(([k, v]) => (
-                        <div key={k}><dt className="eyebrow">{k}</dt><dd className="m-0 mt-1">{v}</dd></div>
-                    ))}
-                </dl>
-                <p className="mb-0 mt-7 border-t border-[var(--om-border)] pt-5 text-[var(--om-ink-soft)]">
-                    Need to change your name, email or phone number, or close your account? <Link to="/pages/contact-us" className="underline">Contact us</Link> and we will do it for you.
-                </p>
+            <div className="flex max-w-2xl flex-col gap-8">
+                <Profile />
+                <Password />
+                <p className="m-0 text-[var(--om-ink-soft)]">To close your account, <Link to="/pages/contact-us" className="underline">contact us</Link> and we will take care of it.</p>
             </div>
         </section>
     );

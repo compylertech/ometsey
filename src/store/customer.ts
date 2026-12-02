@@ -7,6 +7,10 @@ interface CustomerState {
     signIn: (email: string, password: string) => Promise<void>;
     signUp: (input: Parameters<typeof api.register>[0]) => Promise<void>;
     signOut: () => void;
+    /** Saves the customer's own name and phone, and keeps the saved session in step with them. */
+    saveProfile: (fields: { firstName: string; lastName: string; phoneNumber: string }) => Promise<void>;
+    /** Changes the password, then signs in again with it: a password change can end the old tokens. */
+    changePassword: (current: string, next: string) => Promise<void>;
     /** A token that is good right now, refreshing it first when it is about to lapse. null when signed out. */
     token: () => Promise<string | null>;
 }
@@ -21,6 +25,21 @@ export const useCustomer = create<CustomerState>()(persist((set, get) => ({
         const s = get().session;
         set({ session: null });
         if (s) void api.logout(s.accessToken, s.refreshToken).catch(() => undefined);
+    },
+    saveProfile: async (fields) => {
+        const s = get().session;
+        const token = await get().token();
+        if (!s || !token) throw new api.SessionExpired("Please sign in again.");
+        const user = await api.updateProfile(token, s.user.id, fields);
+        const now = get().session;
+        if (now) set({ session: { ...now, user: { ...now.user, ...user, firstName: user.firstName ?? fields.firstName, lastName: user.lastName ?? fields.lastName, phoneNumber: user.phoneNumber ?? fields.phoneNumber } } });
+    },
+    changePassword: async (current, next) => {
+        const s = get().session;
+        const token = await get().token();
+        if (!s || !token) throw new api.SessionExpired("Please sign in again.");
+        await api.changePassword(token, s.user.id, { currentPassword: current, newPassword: next, confirmPassword: next });
+        try { set({ session: await api.login(s.user.email, next) }); } catch { set({ session: null }); }
     },
     token: async () => {
         const s = get().session;

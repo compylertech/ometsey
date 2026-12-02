@@ -54,3 +54,12 @@ export function requestPasswordReset(email: string): Promise<unknown> {
 export function fetchMyOrders(token: string): Promise<OrderStatusResponse[]> {
     return call<OrderStatusResponse[]>("/api/v1/customer/orders", { token });
 }
+
+/** Updates the customer's own name and phone. Email is deliberately not changeable here. */
+export function updateProfile(token: string, userId: string, fields: { firstName: string; lastName: string; phoneNumber: string }): Promise<CustomerUser> {
+    return call<CustomerUser>(`/api/v1/users/${encodeURIComponent(userId)}`, { method: "PUT", token, body: fields });
+}
+
+export function changePassword(token: string, userId: string, input: { currentPassword: string; newPassword: string; confirmPassword: string }): Promise<unknown> {
+    return call(`/api/v1/credentials/user/${encodeURIComponent(userId)}/change-password`, { method: "POST", token, body: input });
+}

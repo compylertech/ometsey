@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { requestPasswordReset } from "@/lib/customer-api"
 import { CAMPAIGN_IMAGE } from "@/lib/account"
 import { useCustomer } from "@/store/customer"
@@ -26,9 +26,13 @@ function Input({ label, hint, error, ...rest }: { label: string; hint?: string; 
 }
 
 /** Sign in, create an account, or ask for a password reset: one page, three modes. */
-export function Auth({ next }: { next?: string }) {
+export function Auth() {
     const { signIn, signUp } = useCustomer();
     const [params] = useSearchParams();
+    const navigate = useNavigate();
+    // Where to go once signed in: only a path on this site, never a full address, so the link can't send anyone elsewhere.
+    const rawNext = params.get("next");
+    const next = rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : null;
     const [mode, setMode] = useState<Mode>(params.get("mode") === "register" ? "register" : "signin");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -60,8 +64,10 @@ export function Auth({ next }: { next?: string }) {
                 setNotice("If that email has an account, a reset link is on its way. Check your inbox.");
             } else if (mode === "register") {
                 await signUp({ firstName: get("firstName"), lastName: get("lastName"), email: get("email"), password });
+                if (next) navigate(next, { replace: true });
             } else {
                 await signIn(get("email"), password);
+                if (next) navigate(next, { replace: true });
             }
         } catch (err) {
             const message = (err as Error).message;
@@ -74,13 +80,13 @@ export function Auth({ next }: { next?: string }) {
         <div className="acct grid min-h-screen md:grid-cols-2">
             <div className="flex flex-col px-6 py-8 md:px-14">
                 <div className="flex items-center justify-between">
-                    <Link to={next && next !== "/" ? "/" : "/"} className="flex min-h-11 items-center gap-2 text-[12px] uppercase tracking-[0.12em] no-underline">
+                    <Link to="/" className="flex min-h-11 items-center gap-2 text-[12px] uppercase tracking-[0.12em] no-underline">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
                         Back to store
                     </Link>
                 </div>
                 <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-                    <Link to="/" className="serif mb-10 block text-[28px] font-medium tracking-[0.32em] no-underline">OMETSEY</Link>
+                    <Link to="/" aria-label="Ometsey home" className="mb-10 block"><img src="/images/brand/logo.png" alt="Ometsey" className="h-14 w-auto" /></Link>
                     <h1 className="serif m-0 text-[40px] font-normal leading-[1.1]">{copy.title}</h1>
                     <p className="mb-8 mt-3 text-[var(--om-ink-soft)]">{copy.lead}</p>
 

@@ -201,7 +201,7 @@ export function Checkout() {
                         <p className="mb-4 text-[12px] text-black/60">
                             {customer
                                 ? <>Signed in as {customer.email}. This order will be saved to your account.</>
-                                : <>Have an account? <Link to="/pages/my-account" state={{ from: "/checkout" }} className="ulink">Sign in</Link> to save this order to it.</>}
+                                : <>Have an account? <Link to="/pages/my-account?next=/checkout" className="ulink">Sign in</Link> to save this order to it.</>}
                         </p>
                         <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                             <Row error={errors.firstName}><Field label="First name" autoComplete="given-name" {...text("firstName")} /></Row>

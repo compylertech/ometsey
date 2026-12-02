@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
-import { Link, NavLink, Outlet } from "react-router-dom"
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom"
+import { Hero } from "@/components/account/Hero"
 import { BagIcon } from "@/components/Icons"
 import { SessionExpired, fetchMyOrders } from "@/lib/customer-api"
 import type { OrderStatusResponse } from "@/lib/storefront-types"
@@ -15,7 +16,10 @@ export const useOrders = () => useContext(Ctx);
 const NAV = [
     { to: ACCOUNT, label: "Orders", end: true },
     { to: `${ACCOUNT}/wishlist`, label: "Wishlist" },
+    { to: `${ACCOUNT}/addresses`, label: "Addresses" },
+    { to: `${ACCOUNT}/returns`, label: "Returns" },
     { to: `${ACCOUNT}/details`, label: "Account details" },
+    { to: `${ACCOUNT}/measurements`, label: "Measurements & sizing" },
 ];
 
 /** The frame shared by every signed-in account page, and the one place the customer's orders are loaded. */
@@ -27,6 +31,8 @@ export function AccountLayout() {
     const [orders, setOrders] = useState<OrderStatusResponse[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [tick, setTick] = useState(0);
+    const user = useCustomer((c) => c.session!.user);
+    const onOverview = useLocation().pathname.replace(/\/$/, "") === ACCOUNT;
     const reload = useCallback(() => { setOrders(null); setError(null); setTick((n) => n + 1); }, []);
 
     useEffect(() => {
@@ -56,6 +62,7 @@ export function AccountLayout() {
                         <button aria-label="Shopping bag" onClick={() => setBag(true)} className="grid size-11 place-items-center"><BagIcon /></button>
                     </div>
                 </header>
+                {onOverview && <div className="mx-auto max-w-[1280px] px-5 pt-8 md:px-8"><Hero user={user} orders={orders} saved={wishlist} /></div>}
                 <div className="mx-auto flex max-w-[1280px] flex-wrap items-start gap-x-12 gap-y-8 px-5 py-10 md:px-8">
                     <aside className="min-w-[200px] max-w-[260px] flex-[1_1_220px] max-md:max-w-none max-md:basis-full">
                         <nav aria-label="Account" className="flex flex-col max-md:flex-row max-md:gap-6 max-md:overflow-x-auto">

@@ -1,4 +1,9 @@
+import { useState } from "react"
 import { Link, useParams } from "react-router-dom"
+import { ReturnFlow } from "@/components/account/ReturnFlow"
+import { Message } from "@/components/account/ui"
+import { downloadInvoice } from "@/lib/customer-api"
+import { useApi } from "@/lib/use-api"
 import { StatusPill } from "@/components/account/OrderCard"
 import { useOrders } from "@/components/account/AccountLayout"
 import { ACCOUNT, STEPS, dateOf, dateTimeOf, productOfSku, safeLink, splitName, stepsReached } from "@/lib/account"
@@ -16,6 +21,16 @@ export function OrderDetail() {
     const products = useProducts();
     const add = useCart((c) => c.add);
     const order = orders?.find((o) => o.orderNumber === orderNumber);
+    const api = useApi();
+    const [returning, setReturning] = useState(false);
+    const [filed, setFiled] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [invoiceError, setInvoiceError] = useState<string | null>(null);
+    async function invoice() {
+        if (!order) return;
+        setSaving(true); setInvoiceError(null);
+        try { await api((t) => downloadInvoice(t, order.orderNumber)); } catch (e) { setInvoiceError((e as Error).message); } finally { setSaving(false); }
+    }
 
     if (error) return <p role="alert">We couldn’t load this order. {error}</p>;
     if (!orders) return <div className="h-72 animate-pulse bg-[var(--om-surface-muted)]" aria-hidden="true" />;
@@ -44,8 +59,12 @@ export function OrderDetail() {
                     <h1 className="serif m-0 text-[36px] font-normal leading-tight md:text-[40px]">{order.orderNumber}</h1>
                     <p className="m-0 mt-1 text-[var(--om-ink-soft)]">Placed {dateOf(order.placedAt)} · {count} item{count === 1 ? "" : "s"}</p>
                 </div>
-                <Link to="/pages/contact-us" className="btn-solid">Contact client care</Link>
+                <div className="flex flex-wrap gap-3">
+                    {order.paid && <button onClick={() => void invoice()} disabled={saving} className="btn-line">{saving ? "Preparing…" : "Download invoice"}</button>}
+                    <Link to="/pages/contact-us" className="btn-solid">Contact client care</Link>
+                </div>
             </div>
+            {invoiceError && <div aria-live="polite"><Message error={invoiceError} /></div>}
 
             <div className="flex flex-wrap gap-8">
                 <div className="flex min-w-0 flex-[3_1_380px] flex-col gap-8">
@@ -138,11 +157,22 @@ export function OrderDetail() {
                     )}
                     <section className="border border-[var(--om-border)] bg-[var(--om-surface-muted)] p-7">
                         <h2 className="eyebrow m-0 mb-3">Returns &amp; alterations</h2>
-                        <p className="m-0 text-[var(--om-ink-soft)]">Need a different size, an alteration or a return? Write to us with your order number and we will take care of it.</p>
-                        <Link to="/pages/contact-us" className="mt-3 inline-block text-[12px] uppercase tracking-[0.12em] underline">Contact us</Link>
+                        {order.orderStatus === "COMPLETED" ? (
+                            <>
+                                <p className="m-0 text-[var(--om-ink-soft)]">A different size, a change to fit, or a return? Ask here and we will review it.</p>
+                                <button onClick={() => setReturning(true)} className="btn-solid mt-4">Start a return or alteration</button>
+                                {filed && <p role="status" className="mb-0 mt-3 text-[13px] text-[var(--om-success-fg)]">Request {filed} sent. <Link to={`${ACCOUNT}/returns`} className="underline">See my requests</Link></p>}
+                            </>
+                        ) : (
+                            <>
+                                <p className="m-0 text-[var(--om-ink-soft)]">Returns and alterations open once your order has been delivered.</p>
+                                <Link to={`${ACCOUNT}/returns`} className="mt-3 inline-block text-[12px] uppercase tracking-[0.12em] underline">My requests</Link>
+                            </>
+                        )}
                     </section>
                 </aside>
             </div>
+            <ReturnFlow orderNumber={order.orderNumber} open={returning} onClose={() => setReturning(false)} onFiled={(r) => setFiled(r.returnNumber)} />
         </div>
     );
 }

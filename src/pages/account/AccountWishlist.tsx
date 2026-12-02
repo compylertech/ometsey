@@ -1,18 +1,21 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import type { Product } from "@/data/catalog"
 import { SIZES } from "@/data/catalog"
+import { fetchPreferences } from "@/lib/customer-api"
+import { useApi } from "@/lib/use-api"
 import { useCart } from "@/store/cart"
 import { useMoney } from "@/store/market"
 import { useProducts } from "@/store/shop"
 import { useWishlist } from "@/store/wishlist"
 
-function Item({ product }: { product: Product }) {
+function Item({ product, usual }: { product: Product; usual: string }) {
     const { fmtProduct } = useMoney();
     const toggle = useWishlist((w) => w.toggle);
     const add = useCart((c) => c.add);
-    const [size, setSize] = useState("");
     const sizes = product.sizes?.length ? product.sizes : SIZES;
+    // Starts on the customer's usual size when this piece comes in it.
+    const [size, setSize] = useState(sizes.includes(usual) ? usual : "");
     return (
         <article className="flex flex-col">
             <div className="relative aspect-[3/4] overflow-hidden bg-[var(--om-surface-muted)]">
@@ -39,6 +42,9 @@ export function AccountWishlist() {
     const handles = useWishlist((w) => w.handles);
     const products = useProducts();
     const items = handles.flatMap((h) => products.find((p) => p.handle === h) ?? []);
+    const api = useApi();
+    const [usual, setUsual] = useState<string | null>(null);
+    useEffect(() => { api(fetchPreferences).then((p) => setUsual(p.usualSize?.replace(/^UK\s*/i, "") ?? ""), () => setUsual("")); }, [api]);
     return (
         <section>
             <div className="mb-6 flex items-baseline justify-between gap-4">
@@ -46,7 +52,7 @@ export function AccountWishlist() {
                 <span className="text-[var(--om-muted)]">{items.length} saved</span>
             </div>
             {items.length ? (
-                <div className="grid gap-x-6 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">{items.map((p) => <Item key={p.handle} product={p} />)}</div>
+                <div className="grid gap-x-6 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(220px,1fr))]">{usual === null ? <div className="h-72 animate-pulse bg-[var(--om-surface-muted)]" aria-hidden="true" /> : items.map((p) => <Item key={p.handle} product={p} usual={usual} />)}</div>
             ) : (
                 <div className="border border-dashed border-[var(--om-border-strong)] p-12 text-center">
                     <p className="serif m-0 text-[26px]">Your wishlist is empty</p>

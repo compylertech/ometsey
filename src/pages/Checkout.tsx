@@ -3,6 +3,8 @@ import type { FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { Field, PageShell } from "@/components/Form"
 import { createCheckout, fetchProductDetail, fetchQuote } from "@/lib/api"
+import { listAddresses } from "@/lib/customer-api"
+import type { SavedAddress } from "@/lib/customer-api"
 import { useCustomer } from "@/store/customer"
 import { COUNTRIES } from "@/lib/countries"
 import type { CheckoutRequest, Quote } from "@/lib/storefront-types"
@@ -95,6 +97,35 @@ export function Checkout() {
             email: f.email || customer.email, phone: f.phone || customer.phoneNumber || "",
         }));
     }, [customer]);
+    // A signed-in customer can fill the delivery details from their address book; the default one is used at first.
+    const [saved, setSaved] = useState<SavedAddress[]>([]);
+    const [picked, setPicked] = useState("");
+    const fillFrom = (a: SavedAddress) => {
+        setPicked(a.id);
+        setForm((f) => ({
+            ...f,
+            recipientName: a.recipientName || f.recipientName, recipientPhone: a.recipientPhone || f.recipientPhone,
+            shipping: { address1: a.address1, address2: a.address2 ?? "", city: a.city, region: a.region ?? "", postalCode: a.postalCode ?? "", country: a.country },
+        }));
+    };
+    useEffect(() => {
+        if (!customer) { setSaved([]); setPicked(""); return; }
+        let live = true;
+        (async () => {
+            const token = await getToken();
+            if (!token) return;
+            const list = await listAddresses(token).catch(() => [] as SavedAddress[]);
+            if (!live) return;
+            setSaved(list);
+            const first = list.find((a) => a.defaultShipping) ?? list[0];
+            if (first) setForm((f) => (f.shipping.address1 ? f : {
+                ...f, recipientName: f.recipientName || first.recipientName || "", recipientPhone: f.recipientPhone || first.recipientPhone || "",
+                shipping: { address1: first.address1, address2: first.address2 ?? "", city: first.city, region: first.region ?? "", postalCode: first.postalCode ?? "", country: first.country },
+            }));
+            if (first) setPicked(first.id);
+        })();
+        return () => { live = false; };
+    }, [customer, getToken]);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [attempted, setAttempted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -213,6 +244,15 @@ export function Checkout() {
 
                     <section>
                         <h2 className="label mb-4">Delivery</h2>
+                        {saved.length > 0 && (
+                            <label className="mb-4 block text-[13px]">
+                                <span className="mb-1 block">Deliver to one of your saved addresses</span>
+                                <select value={picked} onChange={(e) => { const a = saved.find((x) => x.id === e.target.value); if (a) fillFrom(a); else setPicked(""); }} className="w-full border-0 border-b border-black/30 bg-transparent py-3 text-[13px] outline-none focus:border-black">
+                                    <option value="">A different address</option>
+                                    {saved.map((a) => <option key={a.id} value={a.id}>{[a.label, a.address1, a.city].filter(Boolean).join(", ")}{a.defaultShipping ? " (default)" : ""}</option>)}
+                                </select>
+                            </label>
+                        )}
                         <div className="mb-2 grid gap-x-6 gap-y-2 sm:grid-cols-2">
                             <Row error={errors.recipientName}><Field label="Recipient name" {...text("recipientName")} /></Row>
                             <Field label="Recipient phone (optional)" type="tel" {...text("recipientPhone")} />

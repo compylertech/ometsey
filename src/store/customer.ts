@@ -8,7 +8,7 @@ interface CustomerState {
     signUp: (input: Parameters<typeof api.register>[0]) => Promise<void>;
     signOut: () => void;
     /** Saves the customer's own name and phone, and keeps the saved session in step with them. */
-    saveProfile: (fields: { firstName: string; lastName: string; phoneNumber: string }) => Promise<void>;
+    saveProfile: (fields: { firstName: string; lastName: string; phoneNumber: string; dateOfBirth?: string }) => Promise<void>;
     /** Changes the password, then signs in again with it: a password change can end the old tokens. */
     changePassword: (current: string, next: string) => Promise<void>;
     /** A token that is good right now, refreshing it first when it is about to lapse. null when signed out. */

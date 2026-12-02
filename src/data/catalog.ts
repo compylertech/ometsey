@@ -60,11 +60,11 @@ export const CATEGORIES: NavLink[] = [
 export const FOOTER_GROUPS: { heading: string; links: NavLink[] }[] = [
     { heading: "About Ometsey", links: [
         { label: "About Us", to: "/pages/about-us" },
-        { label: "Book An Appointment", to: "/pages/book-an-appointment" },
+        // { label: "Book An Appointment", to: "/pages/book-an-appointment" },
         { label: "FAQs", to: "/pages/faq" },
         { label: "Store Location", to: "/pages/store-location" },
         { label: "Gallery", to: "/pages/gallery" },
-        { label: "Blog", to: "/pages/blog" },
+        // { label: "Blog", to: "/pages/blog" },
         { label: "Contact Us", to: "/pages/contact-us" },
     ] },
     { heading: "Shopping", links: [

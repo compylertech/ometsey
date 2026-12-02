@@ -4,7 +4,8 @@ import { Link } from "react-router-dom";
 
 // local imports
 import { formatMoney } from "../shared";
-import { fetchStockAlerts } from "../api";
+import { fetchExchangeRates, fetchStockAlerts } from "../api";
+import type { ExchangeRate } from "../types";
 import { useAdminData } from "../data";
 import { ADMIN, STAGES, earns, placedTime, stageOf } from "../model";
 import { BRAND, Card, Empty, Icons, PageHead, STAGE_COLOR, STAGE_LABEL, OrderBadge, Stat, Td, Th, fmtDate, linkBtn } from "../ui";
@@ -99,6 +100,19 @@ function RevenueChart({ points, currency }: { points: Point[]; currency: string 
     );
 }
 
+const ALL = "ALL";
+
+/** Picks which currency the dashboard shows: one of the currencies orders exist in, or everything converted into the main one. */
+function CurrencyPicker({ options, value, onChange }: { options: string[]; value: string; onChange: (c: string) => void }) {
+    return (
+        <div className="inline-flex border border-[var(--a-border)] bg-white p-0.5" role="group" aria-label="Currency">
+            {options.map((c) => (
+                <button key={c} onClick={() => onChange(c)} className={`a-seg ${c === value ? "is-active" : ""}`}>{c === ALL ? "All" : c}</button>
+            ))}
+        </div>
+    );
+}
+
 function RangePicker({ value, onChange }: { value: number; onChange: (n: (typeof RANGES)[number]) => void }) {
     return (
         <div className="inline-flex border border-[var(--a-border)] bg-white p-0.5">
@@ -120,18 +134,46 @@ export function Overview() {
     }, [token]);
     const [picked, setPicked] = useState<(typeof RANGES)[number] | null>(null);
     const [table, setTable] = useState(false);
+    // The rates the shop already charges with (saved in the backend); only read here, never changed from the dashboard.
+    const [rates, setRates] = useState<ExchangeRate[] | null>(null);
+    useEffect(() => {
+        let live = true;
+        fetchExchangeRates(token).then((r) => live && setRates(r.filter((x) => x.active))).catch(() => live && setRates([]));
+        return () => { live = false; };
+    }, [token]);
+    const [choice, setChoice] = useState<string | null>(null);
 
     // Orders carry their own currency and a number must never mix two, so the dashboard works in the
     // store's main currency and counts what it leaves out.
-    const currency = useMemo(() => {
+    const mainCurrency = useMemo(() => {
         if (view?.currency) return view.currency;
         const tally = new Map<string, number>();
         for (const o of orders) tally.set(o.currency, (tally.get(o.currency) ?? 0) + 1);
         return [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "USD";
     }, [view, orders]);
+    const present = useMemo(() => [...new Set(orders.map((o) => o.currency))].sort((a, b) => (a === mainCurrency ? -1 : b === mainCurrency ? 1 : a.localeCompare(b))), [orders, mainCurrency]);
+    const options = present.length > 1 ? [...present, ALL] : present;
+    /** 1 `from` = this many `to`, from the saved rates (a rate saved the other way round is inverted); null when none is saved. */
+    const rate = (from: string, to: string): number | null => {
+        if (from === to) return 1;
+        const direct = rates?.find((r) => r.from === from && r.to === to);
+        if (direct) return direct.rate;
+        const back = rates?.find((r) => r.from === to && r.to === from);
+        return back ? 1 / back.rate : null;
+    };
+    // With orders in two currencies and a saved rate for each, start on All so nothing is hidden; otherwise on the main currency.
+    const canConvertAll = options.includes(ALL) && rates !== null && present.every((c) => rate(c, mainCurrency) !== null);
+    const mode = choice && options.includes(choice) ? choice : canConvertAll ? ALL : mainCurrency;
+    // What currency the numbers are shown in: the picked one, or the main one when everything is converted into it.
+    const currency = mode === ALL ? mainCurrency : mode;
+    const rateTo = (from: string): number | null => rate(from, currency);
     // Until the admin picks a window, show 30 days, or 90 if nothing has been paid in the last 30.
     const range = picked ?? (orders.some((o) => earns(o) && placedTime(o) >= Date.now() - 30 * DAY) ? 30 : 90);
-    const foreign = orders.filter((o) => o.currency !== currency).length;
+    // In one currency, orders in the others are left out; under All they are converted, and any with no saved rate are left out.
+    const inScope = (o: { currency: string }) => (mode === ALL ? rateTo(o.currency) !== null : o.currency === currency);
+    const foreign = orders.filter((o) => !inScope(o)).length;
+    const missingRates = mode === ALL && rates !== null ? [...new Set(orders.filter((o) => rateTo(o.currency) === null).map((o) => o.currency))] : [];
+    const converted = mode === ALL ? present.filter((c) => c !== currency && rateTo(c) !== null) : [];
 
     /*
      * Definitions (they must reconcile with the Orders page):
@@ -142,45 +184,54 @@ export function Overview() {
      */
     const d = useMemo(() => {
         const now = Date.now();
-        const mine = orders.filter((o) => o.currency === currency);
+        const mine = orders.filter(inScope);
+        // An order's amounts in the shown currency (the same amount unless All is converting it).
+        const conv = (o: { currency: string }, n: number) => n * (rateTo(o.currency) ?? 0);
         const inWindow = (o: { placedAt: string | null }, from: number, to: number) => { const t = placedTime(o); return t >= from && t < to; };
         const paidIn = (from: number, to: number) => mine.filter((o) => earns(o) && inWindow(o, from, to));
         const cur = paidIn(now - range * DAY, now + DAY);
         const prev = paidIn(now - 2 * range * DAY, now - range * DAY);
-        const sum = (xs: typeof cur) => xs.reduce((n, o) => n + o.grandTotal, 0);
+        const sum = (xs: typeof cur) => xs.reduce((n, o) => n + conv(o, o.grandTotal), 0);
         const revenue = sum(cur), prevRevenue = sum(prev);
         const placed = mine.filter((o) => inWindow(o, now - range * DAY, now + DAY)).length;
         const prevPlaced = mine.filter((o) => inWindow(o, now - 2 * range * DAY, now - range * DAY)).length;
 
         const byDay = new Map<string, Point>();
         for (let i = range - 1; i >= 0; i--) { const k = dayKey(now - i * DAY); byDay.set(k, { day: k, value: 0, orders: 0 }); }
-        for (const o of cur) { const p = byDay.get(dayKey(placedTime(o))); if (p) { p.value += o.grandTotal; p.orders += 1; } }
+        for (const o of cur) { const p = byDay.get(dayKey(placedTime(o))); if (p) { p.value += conv(o, o.grandTotal); p.orders += 1; } }
 
         const units = new Map<string, { title: string; qty: number; revenue: number }>();
         for (const o of cur) for (const it of o.items) {
             const key = it.name ?? it.sku;
             const u = units.get(key) ?? { title: key, qty: 0, revenue: 0 };
-            u.qty += it.quantity; u.revenue += it.totalPrice;
+            u.qty += it.quantity; u.revenue += conv(o, it.totalPrice);
             units.set(key, u);
         }
-        const statuses = STAGES.map((s) => ({ s, n: orders.filter((o) => stageOf(o) === s).length }));
-        const owed = mine.filter((o) => stageOf(o) === "AWAITING_PAYMENT").reduce((n, o) => n + o.grandTotal, 0);
+        const statuses = STAGES.map((s) => ({ s, n: mine.filter((o) => stageOf(o) === s).length }));
+        const owed = mine.filter((o) => stageOf(o) === "AWAITING_PAYMENT").reduce((n, o) => n + conv(o, o.grandTotal), 0);
+        const toFulfil = mine.filter((o) => stageOf(o) === "AWAITING_FULFILMENT");
+        const fulfilValue = toFulfil.reduce((n, o) => n + conv(o, o.grandTotal), 0);
         return {
             revenue, placed, paid: cur.length, aov: cur.length ? revenue / cur.length : 0,
             dRevenue: pct(prevRevenue, revenue), dOrders: pct(prevPlaced, placed),
             dAov: pct(prev.length ? prevRevenue / prev.length : 0, cur.length ? revenue / cur.length : 0),
-            points: [...byDay.values()], top: [...units.values()].sort((a, b) => b.qty - a.qty).slice(0, 5), statuses, owed,
+            toFulfil: toFulfil.length, fulfilValue, points: [...byDay.values()], top: [...units.values()].sort((a, b) => b.qty - a.qty).slice(0, 5), statuses, owed,
         };
-    }, [orders, range, currency]);
+    }, [orders, range, currency, mode, rates]);
 
     const maxQty = Math.max(...d.top.map((t) => t.qty), 1);
-    const total = orders.length || 1;
+    const total = d.statuses.reduce((n, x) => n + x.n, 0) || 1;
     const subtitle = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     const activeLinks = links.filter((l) => l.active).length;
 
     return (
         <>
-            <PageHead title="Overview" subtitle={subtitle}><RangePicker value={range} onChange={setPicked} /></PageHead>
+            <PageHead title="Overview" subtitle={subtitle}>
+                <span className="inline-flex flex-wrap items-center gap-3">
+                    {options.length > 1 && <CurrencyPicker options={options} value={mode} onChange={setChoice} />}
+                    <RangePicker value={range} onChange={setPicked} />
+                </span>
+            </PageHead>
             <DataNotices of={["orders"]} />
             {stock && stock.low + stock.out > 0 && (
                 <p className="m-0 mb-5 border border-[var(--a-warn-border)] bg-[var(--a-warn-bg)] px-4 py-3 text-[12.5px] text-[var(--a-warn-ink)]">
@@ -188,8 +239,19 @@ export function Overview() {
                     <Link to={`${ADMIN}/inventory`} className={linkBtn}>Open inventory</Link>
                 </p>
             )}
-            {foreign > 0 && (
-                <p className="m-0 mb-5 text-[12px] text-black/50">{foreign} {foreign === 1 ? "order is" : "orders are"} in another currency and left out of the {currency} figures.</p>
+            {mode === ALL && converted.length > 0 && (
+                <p className="m-0 mb-5 text-[12px] text-black/50">
+                    Everything is shown in {currency}. {converted.map((c) => `${c} is converted at 1 ${c} = ${Number((rateTo(c) ?? 0).toFixed(4))} ${currency}`).join("; ")}: the rates the shop charges with
+                    (set under Products, Exchange rates). Converted figures are estimates; the money actually received is in the order's own currency.
+                </p>
+            )}
+            {missingRates.length > 0 && (
+                <p className="m-0 mb-5 border border-[var(--a-warn-border)] bg-[var(--a-warn-bg)] px-4 py-3 text-[12.5px] text-[var(--a-warn-ink)]">
+                    There is no saved rate for {missingRates.join(", ")} to {currency}, so those orders are left out of the figures. Add the rate under Products, Exchange rates.
+                </p>
+            )}
+            {mode !== ALL && foreign > 0 && (
+                <p className="m-0 mb-5 text-[12px] text-black/50">{foreign} {foreign === 1 ? "order is" : "orders are"} in another currency and left out of the {currency} figures.{options.includes(ALL) && " Choose All to include them, converted."}</p>
             )}
 
             {loading && !orders.length ? (
@@ -233,9 +295,9 @@ export function Overview() {
                                     </li>
                                 ))}
                             </ul>
-                            {view && view.awaitingFulfilmentCount > 0 && (
+                            {d.toFulfil > 0 && (
                                 <p className="m-0 mt-4 border-t border-[var(--a-border-soft)] pt-3 text-[12.5px] text-black/55">
-                                    {view.awaitingFulfilmentCount} paid {view.awaitingFulfilmentCount === 1 ? "order" : "orders"} to fulfil ({formatMoney(view.awaitingFulfilmentValue, view.currency ?? currency)}).
+                                    {d.toFulfil} paid {d.toFulfil === 1 ? "order" : "orders"} to fulfil ({formatMoney(d.fulfilValue, currency)}).
                                 </p>
                             )}
                             {d.owed > 0 && (

@@ -113,6 +113,7 @@ export function EmailsHome() {
     return (
         <>
             <PageHead title="Emails" subtitle="The emails your customers receive">
+                <Link to={`${ADMIN}/emails/gift-card`} className={`${btn} no-underline`}>Gift card email</Link>
                 <Link to={`${ADMIN}/emails/new`} className={`${btnSolid} no-underline`}>New email</Link>
             </PageHead>
             {error && <div className="mb-5"><Notice tone="error">{error} <button className={linkBtn} onClick={() => void load()}>Reload</button></Notice></div>}

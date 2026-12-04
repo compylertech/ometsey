@@ -116,7 +116,6 @@ function Communication() {
     const rows = c ? [
         { label: "Order updates by email", note: "Confirmation, dispatch and delivery. These always come, because they are about your order.", on: true, locked: true, set: () => undefined },
         { label: "New collections & offers by email", note: "Occasional news from Ometsey. Turn this off and we stop sending it to you.", on: c.email, locked: false, set: (v: boolean) => void change({ email: v }) },
-        { label: "Text messages", note: "Saved for when we start sending texts. We don’t send any yet.", on: c.sms, locked: false, set: (v: boolean) => void change({ sms: v }) },
     ] : [];
     return (
         <Card title="Communication preferences">

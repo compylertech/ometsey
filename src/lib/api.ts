@@ -56,6 +56,18 @@ export function fetchShopContact(signal?: AbortSignal): Promise<ShopContact> {
     return request<ShopContact>("/shop", signal);
 }
 
+/** The mailing list box. `website` is the hidden spam trap, as on the contact form. */
+export async function subscribeToNews(email: string, website: string): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/api/v1/storefront/subscribe`, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", "X-Tenant-Id": TENANT_ID },
+        body: JSON.stringify({ email, website }),
+    });
+    if (response.status === 429) throw new Error("Too many tries. Please try again later.");
+    if (response.status === 400) throw new Error("Enter a valid email address.");
+    if (!response.ok) throw new Error("We couldn’t add you just now. Please try again.");
+}
+
 /** The contact form. `website` is the hidden spam trap: it must stay empty for a real visitor. */
 export async function sendContactMessage(input: { name: string; email: string; message: string; website?: string }): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/api/v1/storefront/contact`, {

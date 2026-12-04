@@ -43,6 +43,7 @@ import type {
     UpdateProductContent,
     UploadedImage,
     ShipOrderRequest,
+    Subscriber,
 } from "./types";
 
 import { API_BASE_URL, BRAND } from "./brand";
@@ -463,3 +464,5 @@ export const fetchEmailLog = (token: string, key?: string, limit = 100) => {
     const q = new URLSearchParams({ limit: String(limit), ...(key ? { key } : {}) });
     return request<EmailLogRow[]>(`${EMAIL_BASE}/log?${q}`, { method: "GET" }, token);
 };
+
+export const fetchSubscribers = (token: string) => request<Subscriber[]>("/api/v1/admin/storefront/subscribers", { method: "GET" }, token);

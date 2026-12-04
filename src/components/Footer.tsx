@@ -1,11 +1,28 @@
 import { useState } from "react"
+import type { FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { FOOTER_GROUPS } from "@/data/catalog"
+import { subscribeToNews } from "@/lib/api"
 import { useContact } from "@/store/contact"
 import { useMenu } from "@/lib/menu"
 
 export function Footer() {
     const [sent, setSent] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    async function subscribe(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        setSending(true); setError(null);
+        try {
+            await subscribeToNews(String(f.get("email") ?? "").trim(), String(f.get("website") ?? ""));
+            setSent(true);
+        } catch (err) {
+            setError((err as Error).message);
+        } finally {
+            setSending(false);
+        }
+    }
     const menu = useMenu();
     const contact = useContact();
     // The Shopping column lists the live collections, after the two fixed links and before Track Your Order.
@@ -54,13 +71,15 @@ export function Footer() {
                 </div>
                 <div>
                     <h4 className="label-wide mb-3">Join the Ometsey mailing list</h4>
-                    <p className="mb-5 max-w-md text-[12px] leading-5 text-black/70">15% off your first purchase, plus early access, VIP events and adventures.</p>
+                    <p className="mb-5 max-w-md text-[12px] leading-5 text-black/70">Early access, VIP events and adventures.</p>
                     {sent ? <p className="text-sm">Thank you — you're on the list.</p> : (
-                        <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="flex max-w-md border-b border-black">
-                            <input required type="email" placeholder="Email" className="flex-1 border-0 bg-transparent py-3 text-sm outline-none" />
-                            <button className="label-wide">Subscribe</button>
+                        <form onSubmit={subscribe} className="flex max-w-md border-b border-black">
+                            <input required type="email" name="email" aria-label="Email" placeholder="Email" className="flex-1 border-0 bg-transparent py-3 text-sm outline-none" />
+                            <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 opacity-0" />
+                            <button className="label-wide" disabled={sending}>{sending ? "Sending…" : "Subscribe"}</button>
                         </form>
                     )}
+                    {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
                 </div>
             </section>
             <p className="px-5 pb-8 text-[11px] text-black/50 lg:px-6">© {new Date().getFullYear()} Ometsey</p>

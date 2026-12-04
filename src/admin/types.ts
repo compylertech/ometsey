@@ -557,3 +557,6 @@ export interface EmailLogRow {
     createdAt: string;
     sentAt: string | null;
 }
+
+/** Someone on the mailing list; `subscribed` is false when they have unsubscribed since. */
+export interface Subscriber { email: string; source: string; subscribedAt: string; subscribed: boolean }

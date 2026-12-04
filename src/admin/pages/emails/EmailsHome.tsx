@@ -8,8 +8,9 @@ import { useAdminData } from "../../data";
 import { ADMIN } from "../../model";
 import { Card, Empty, Notice, PageHead, StatePill, Tabs, Td, Th, btn, btnSolid, fmtDateTime, linkBtn } from "../../ui";
 import type { EmailLogRow, EmailTemplate } from "../../types";
+import { Subscribers } from "./Subscribers";
 
-type Tab = "automatic" | "custom" | "sent";
+type Tab = "automatic" | "custom" | "sent" | "subscribers";
 
 const STATUS: Record<EmailLogRow["status"], { label: string; color: string }> = {
     SENT: { label: "Sent", color: "var(--a-st-done)" },
@@ -27,7 +28,7 @@ export function EmailsHome() {
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const requested = params.get("tab") as Tab | null;
-    const tab: Tab = requested && ["automatic", "custom", "sent"].includes(requested) ? requested : "automatic";
+    const tab: Tab = requested && ["automatic", "custom", "sent", "subscribers"].includes(requested) ? requested : "automatic";
 
     const [templates, setTemplates] = useState<EmailTemplate[] | null>(null);
     const [log, setLog] = useState<EmailLogRow[] | null>(null);
@@ -126,6 +127,7 @@ export function EmailsHome() {
                         { id: "automatic", label: "Automatic emails", count: templates ? system.length : undefined },
                         { id: "custom", label: "Custom emails", count: templates ? custom.length : undefined },
                         { id: "sent", label: "Sent emails" },
+                        { id: "subscribers", label: "Subscribers" },
                     ]}
                 />
             </div>
@@ -196,6 +198,8 @@ export function EmailsHome() {
                     </Card>
                 </>
             )}
+
+            {tab === "subscribers" && <Subscribers />}
 
             {tab === "sent" && (
                 <Card flush>

@@ -336,7 +336,7 @@ export function Checkout() {
                     ))}
                     <dl className="mt-5 space-y-2 text-[13px]">
                         <div className="flex justify-between"><dt>Subtotal</dt><dd>{fmt(shown ? quote.subtotal : subtotal, cur)}</dd></div>
-                        {shown && quote.discountTotal > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{fmt(quote.discountTotal, cur)}</dd></div>}
+                        {shown && quote.discountTotal > 0 && <div className="flex justify-between"><dt>{quote.welcomeDiscountPercent ? `Welcome discount (${quote.welcomeDiscountPercent}%)` : "Discount"}</dt><dd>−{fmt(quote.discountTotal, cur)}</dd></div>}
                         <div className="flex justify-between"><dt>Shipping</dt><dd>{shown ? (quote.shippingTotal === 0 ? "Free" : fmt(quote.shippingTotal, cur)) : "—"}</dd></div>
                         {shown && quote.taxTotal > 0 && <div className="flex justify-between"><dt>Tax</dt><dd>{fmt(quote.taxTotal, cur)}</dd></div>}
                         <div className="label flex justify-between border-t border-line pt-4 text-[13px]"><dt>Total</dt><dd>{shown ? fmt(quote.grandTotal, cur) : "—"}</dd></div>

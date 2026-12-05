@@ -39,7 +39,7 @@ function EmailChoice({ title, ask, button, done, act }: { title: string; ask: st
 
 export const ConfirmSubscription = () => (
     <EmailChoice title="Mailing list" ask="Confirm that you would like news from Ometsey." button="Yes, sign me up"
-        done="Thank you — you're on the list." act={confirmSubscription} />
+        done="Thank you — you're on the list. Use this email address at checkout and your first order gets 10% off." act={confirmSubscription} />
 );
 
 export const Unsubscribe = () => (

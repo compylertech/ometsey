@@ -149,6 +149,8 @@ export interface Quote {
     shippingTotal: number;
     taxTotal: number;
     grandTotal: number;
+    /** Set when the discount is the new subscriber's first-order one. */
+    welcomeDiscountPercent?: number | null;
     /** True when a free-shipping entitlement applies to the supplied email. */
     shippingWaived: boolean;
     settlementCurrency: string | null;

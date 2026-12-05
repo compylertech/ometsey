@@ -18,6 +18,7 @@ export function pillOf(o: OrderStatusResponse): Pill {
     if (o.orderStatus === "CANCELLED") return { label: "Cancelled", tone: "bad" };
     if (o.orderStatus === "REFUNDED" || o.paymentStatus === "REFUNDED") return { label: "Refunded", tone: "bad" };
     if (o.paymentStatus === "FAILED") return { label: "Payment failed", tone: "bad" };
+    if (!o.paid && o.paymentStatus === "RECONCILIATION_NEEDED") return { label: "Being checked", tone: "wait" };
     if (o.orderStatus === "COMPLETED") return { label: "Delivered", tone: "done" };
     if (o.orderStatus === "FULFILLING") return { label: "Shipped", tone: "done" };
     return o.paid ? { label: "Paid", tone: "good" } : { label: "Awaiting payment", tone: "wait" };

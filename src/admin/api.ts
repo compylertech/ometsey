@@ -44,6 +44,11 @@ import type {
     UploadedImage,
     ShipOrderRequest,
     Subscriber,
+    GiftCardAction,
+    GiftCardDetail,
+    GiftCardPage,
+    GiftCardTotals,
+    IssueGiftCardRequest,
 } from "./types";
 
 import { API_BASE_URL, BRAND } from "./brand";
@@ -466,3 +471,35 @@ export const fetchEmailLog = (token: string, key?: string, limit = 100) => {
 };
 
 export const fetchSubscribers = (token: string) => request<Subscriber[]>("/api/v1/admin/storefront/subscribers", { method: "GET" }, token);
+
+// ---------- gift cards ----------
+// Anything that moves money or sends is never retried here, except that a repeat carries the same requestId.
+
+const CARD_BASE = "/api/v1/admin/storefront/gift-cards";
+
+/** `q` goes in the address, so a whole card code must never be passed as it. */
+export const fetchGiftCards = (token: string, filter: { status?: string; q?: string; page: number; size: number }) => {
+    const query = new URLSearchParams({ page: String(filter.page), size: String(filter.size), ...(filter.status ? { status: filter.status } : {}), ...(filter.q ? { q: filter.q } : {}) });
+    return request<GiftCardPage>(`${CARD_BASE}?${query}`, { method: "GET" }, token);
+};
+export const fetchGiftCardTotals = (token: string) => request<GiftCardTotals[]>(`${CARD_BASE}/totals`, { method: "GET" }, token);
+export const fetchGiftCardDetail = (token: string, id: string) => request<GiftCardDetail>(`${CARD_BASE}/${encodeURIComponent(id)}`, { method: "GET" }, token);
+
+/** A double click can be answered 409 for the second request; sending it again returns the first result. */
+async function once<T>(run: () => Promise<T>): Promise<T> {
+    try {
+        return await run();
+    } catch (err) {
+        if (!(err instanceof HttpError && err.code === "DUPLICATE_RESOURCE")) throw err;
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return run();
+    }
+}
+
+export const issueGiftCard = (token: string, payload: IssueGiftCardRequest) =>
+    once(() => request<GiftCardDetail>(CARD_BASE, { method: "POST", body: JSON.stringify(payload) }, token));
+
+export const giftCardAction = (token: string, id: string, action: GiftCardAction, body: Record<string, unknown>) => {
+    const run = () => request<GiftCardDetail>(`${CARD_BASE}/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body) }, token);
+    return body.requestId ? once(run) : run();
+};

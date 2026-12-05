@@ -17,6 +17,7 @@ import { Icons, Notice, inputCls } from "./ui";
 import { Customers } from "./pages/Customers";
 import { Discounts } from "./pages/Discounts";
 import { Emails } from "./pages/emails/Emails";
+import { GiftCards } from "./pages/GiftCards";
 import { Inventory } from "./pages/Inventory";
 import { Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
@@ -32,6 +33,7 @@ const NAV = [
     { to: `${ADMIN}/customers`, label: "Customers", icon: Icons.customers },
     { to: `${ADMIN}/emails`, label: "Emails", icon: Icons.emails },
     { to: `${ADMIN}/discounts`, label: "Discounts", icon: Icons.discounts },
+    { to: `${ADMIN}/gift-cards`, label: "Gift cards", icon: Icons.gift },
     { to: `${ADMIN}/settings`, label: "Settings", icon: Icons.settings },
 ];
 
@@ -193,6 +195,7 @@ export default function AdminApp() {
                                     <Route path="customers" element={<Customers />} />
                                     <Route path="emails/*" element={<Emails />} />
                                     <Route path="discounts" element={<Discounts />} />
+                                    <Route path="gift-cards" element={<GiftCards />} />
                                     <Route path="settings" element={<Settings onSignOut={signOut} session={session} />} />
                                     <Route path="*" element={<Navigate to={ADMIN} replace />} />
                                 </Routes>

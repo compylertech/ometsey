@@ -1,6 +1,11 @@
 import { API_BASE_URL, TENANT_ID } from "@/config";
 import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
+/** A refusal from the server, keeping its code: some cases need their own screen. */
+export class ApiError extends Error {
+    constructor(message: string, readonly status: number, readonly code?: string) { super(message); }
+}
+
 /** The public storefront calls. They need only the tenant header; the backend wraps answers in { success, data }. */
 async function request<T>(path: string, signal?: AbortSignal, body?: unknown, token?: string | null): Promise<T> {
     const response = await fetch(`${API_BASE_URL}/api/v1/storefront${path}`, {
@@ -11,9 +16,14 @@ async function request<T>(path: string, signal?: AbortSignal, body?: unknown, to
     });
     // A non-JSON body (a proxy error page, say) must not surface as a parse error.
     const raw = await response.text();
-    let answer: { data?: T; error?: { message?: string } } | null = null;
+    let answer: { data?: T; error?: { code?: string; message?: string; details?: Record<string, string> } } | null = null;
     try { answer = raw ? JSON.parse(raw) : null; } catch { answer = null; }
-    if (!response.ok) throw new Error(answer?.error?.message ?? `Request failed (${response.status})`);
+    if (!response.ok) {
+        const error = answer?.error;
+        // A rejected field says what is wrong under details; that reads better than the general line.
+        const details = error?.code === "VALIDATION_ERROR" && error.details ? Object.values(error.details).join(" ") : "";
+        throw new ApiError(details || error?.message || `Request failed (${response.status})`, response.status, error?.code);
+    }
     return (answer && "data" in answer ? answer.data : answer) as T;
 }
 
@@ -50,6 +60,31 @@ export function fetchOrderStatus(reference: string, signal?: AbortSignal): Promi
     return request<OrderStatusResponse>(`/orders/${encodeURIComponent(reference)}`, signal);
 }
 
+// Gift cards. The code is money: it only ever travels in a request body, never in a URL, a log or storage.
+
+export interface GiftCardPurchase {
+    amount: number;
+    currency: string;
+    purchaser: { firstName: string; lastName: string; email: string; phone?: string };
+    recipientName?: string;
+    recipientEmail: string;
+    message?: string;
+    /** yyyy-MM-dd. Left out, the card is sent as soon as it is paid for. */
+    deliverOn?: string;
+    callbackUrl?: string;
+}
+export interface GiftCardPurchaseStarted { reference: string; authorizationUrl: string; amount: number; currency: string; settlementAmount: number; settlementCurrency: string }
+export interface GiftCardPurchaseStatus { reference: string; state: "PAID" | "PENDING" | "FAILED"; amount: number; currency: string; recipientName: string | null; recipientEmail: string; deliverOn: string | null }
+export interface GiftCardBalance { balance: number; currency: string; expiresAt: string }
+
+/** Whether the shop sells and accepts gift cards, and within what limits. */
+export interface GiftCardOptions { enabled: boolean; currencies: { currency: string; min: number; max: number }[]; validityMonths: number; maxScheduleMonths: number }
+export const fetchGiftCardOptions = (signal?: AbortSignal) => request<GiftCardOptions>("/gift-cards/options", signal);
+
+export const buyGiftCard = (purchase: GiftCardPurchase) => request<GiftCardPurchaseStarted>("/gift-cards", undefined, purchase);
+export const fetchGiftCardPurchase = (reference: string, signal?: AbortSignal) => request<GiftCardPurchaseStatus>(`/gift-cards/purchase/${encodeURIComponent(reference)}`, signal);
+export const fetchGiftCardBalance = (code: string) => request<GiftCardBalance>("/gift-cards/balance", undefined, { code });
+
 /** How to reach the shop, from the shop's own settings. A field it has not set is null. */
 export interface ShopContact { name: string | null; website: string | null; email: string | null; phone: string | null; instagram: string | null; address: string | null }
 export function fetchShopContact(signal?: AbortSignal): Promise<ShopContact> {
@@ -67,6 +102,10 @@ export async function subscribeToNews(email: string, website: string): Promise<v
     if (response.status === 400) throw new Error("Enter a valid email address.");
     if (!response.ok) throw new Error("We couldn’t add you just now. Please try again.");
 }
+
+/** The links in sign-up and unsubscribe emails: each carries a signed token naming the address. */
+export const confirmSubscription = (token: string) => request<void>("/subscribe/confirm", undefined, { token });
+export const unsubscribeFromNews = (token: string) => request<unknown>("/email/unsubscribe", undefined, { token });
 
 /** The contact form. `website` is the hidden spam trap: it must stay empty for a real visitor. */
 export async function sendContactMessage(input: { name: string; email: string; message: string; website?: string }): Promise<void> {

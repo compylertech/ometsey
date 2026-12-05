@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react"
 import type { FormEvent } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { Field, PageShell } from "@/components/Form"
 import { createCheckout, fetchProductDetail, fetchQuote } from "@/lib/api"
 import { listAddresses } from "@/lib/customer-api"
 import type { SavedAddress } from "@/lib/customer-api"
 import { useCustomer } from "@/store/customer"
 import { COUNTRIES } from "@/lib/countries"
+import { cardError, formatCardCode } from "@/lib/giftcard"
 import type { CheckoutRequest, Quote } from "@/lib/storefront-types"
+import { useGiftCardOptions } from "@/lib/use-gift-cards"
 import { useCart } from "@/store/cart"
 import { useMoney } from "@/store/market"
 import { useProducts, useShopStatus } from "@/store/shop"
@@ -131,6 +133,16 @@ export function Checkout() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [quote, setQuote] = useState<Quote | null>(null);
+    // The gift card: what is typed, and what has been applied. Only an applied code is ever sent, so typing
+    // never counts as a wrong attempt. It lives in memory only.
+    const [codeText, setCodeText] = useState("");
+    const [applied, setApplied] = useState("");
+    const [quotedCode, setQuotedCode] = useState("");
+    const [codeError, setCodeError] = useState<string | null>(null);
+    const navigate = useNavigate();
+    const giftCardsOn = !!useGiftCardOptions()?.enabled;
+    // Never ticked for the buyer: news is only for people who ask for it.
+    const [news, setNews] = useState(false);
     // Each cart line's variant SKU. The cart stores handle and size; the order needs the SKU.
     const [skus, setSkus] = useState<Record<string, string>>({});
     const [skuError, setSkuError] = useState<string | null>(null);
@@ -165,14 +177,28 @@ export function Checkout() {
         if (!ready) return;
         const ctl = new AbortController();
         const timer = window.setTimeout(() => {
-            fetchQuote({ items, country: form.shipping.country, email: EMAIL.test(email) ? email : undefined, currency: cur }, ctl.signal)
-                .then((q) => !ctl.signal.aborted && setQuote(q))
-                .catch(() => undefined);
+            fetchQuote({ items, country: form.shipping.country, email: EMAIL.test(email) ? email : undefined, currency: cur, giftCardCode: applied || undefined }, ctl.signal)
+                .then((q) => { if (ctl.signal.aborted) return; setQuote(q); setQuotedCode(applied); })
+                .catch((e) => {
+                    if (ctl.signal.aborted || !applied) return;
+                    // The card was refused: take it off, which asks for the totals again without it.
+                    setCodeError(cardError(e) ?? (e as Error).message);
+                    setApplied("");
+                });
         }, 400);
         return () => { ctl.abort(); window.clearTimeout(timer); };
         // `items` is covered by its serialised key.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ready, itemsKey, email, form.shipping.country, cur]);
+    }, [ready, itemsKey, email, form.shipping.country, cur, applied]);
+
+    function applyCode() {
+        if (!codeText) return;
+        setCodeError(null);
+        setApplied(codeText);
+    }
+    function removeCode() {
+        setApplied(""); setQuotedCode(""); setCodeText(""); setCodeError(null);
+    }
 
     const update = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
     const text = (key: "firstName" | "lastName" | "email" | "phone" | "recipientName" | "recipientPhone") => ({
@@ -197,13 +223,19 @@ export function Checkout() {
                 notes: form.notes.trim() || undefined,
                 callbackUrl: `${window.location.origin}/order-status`,
                 currency: cur,
+                giftCardCode: applied || undefined,
+                marketingOptIn: news || undefined,
             };
             const result = await createCheckout(payload, await getToken());
             // The payment page appends ?reference= on return; keep a copy in case the buyer loses the query string.
             try { sessionStorage.setItem("ometsey-last-reference", result.reference); } catch { /* the query string still carries it */ }
-            window.location.href = result.authorizationUrl;
+            // A card that covers everything leaves nothing to pay, so there is no payment page to visit.
+            if (result.paidInFull || !result.authorizationUrl) navigate(`/order-status?reference=${encodeURIComponent(result.reference)}`);
+            else window.location.href = result.authorizationUrl;
         } catch (err) {
-            setSubmitError((err as Error).message);
+            const refused = cardError(err);
+            if (refused) { setCodeError(refused); setApplied(""); }
+            setSubmitError(refused ?? (err as Error).message);
             setSubmitting(false);
         }
     }
@@ -223,6 +255,10 @@ export function Checkout() {
     }
 
     const shown = quote && quote.currency === cur;
+    // The card's figures count only once the totals on screen were worked out with it.
+    const card = shown && applied && quotedCode === applied && quote.giftCardAmount != null ? quote : null;
+    const checkingCard = !!applied && quotedCode !== applied;
+    const nothingToPay = card?.amountDue === 0;
     return (
         <PageShell title="Checkout">
             <form onSubmit={submit} noValidate className="grid gap-14 lg:grid-cols-[3fr_2fr]">
@@ -240,6 +276,10 @@ export function Checkout() {
                             <Row error={errors.email}><Field label="Email" type="email" autoComplete="email" {...text("email")} /></Row>
                             <Field label="Phone (optional)" type="tel" autoComplete="tel" {...text("phone")} />
                         </div>
+                        <label className="mt-4 flex items-center gap-3 text-[13px]">
+                            <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
+                            Email me news about new collections and offers
+                        </label>
                     </section>
 
                     <section>
@@ -300,15 +340,37 @@ export function Checkout() {
                         <div className="flex justify-between"><dt>Shipping</dt><dd>{shown ? (quote.shippingTotal === 0 ? "Free" : fmt(quote.shippingTotal, cur)) : "—"}</dd></div>
                         {shown && quote.taxTotal > 0 && <div className="flex justify-between"><dt>Tax</dt><dd>{fmt(quote.taxTotal, cur)}</dd></div>}
                         <div className="label flex justify-between border-t border-line pt-4 text-[13px]"><dt>Total</dt><dd>{shown ? fmt(quote.grandTotal, cur) : "—"}</dd></div>
+                        {card && <>
+                            <div className="flex justify-between"><dt>Gift card</dt><dd>−{fmt(card.giftCardAmount!, cur)}</dd></div>
+                            <div className="label flex justify-between text-[13px]"><dt>Left to pay</dt><dd>{fmt(card.amountDue ?? card.grandTotal, cur)}</dd></div>
+                        </>}
                     </dl>
-                    {shown && quote.settlementCurrency && quote.settlementCurrency !== cur && quote.settlementAmount != null && (
+                    {giftCardsOn && <div className="mt-5 border-t border-line pt-4 text-[13px]">
+                        {card ? (
+                            <p className="m-0 flex flex-wrap items-center justify-between gap-2 text-[12px] text-black/65">
+                                <span>Card ending {applied.slice(-4)}. {card.giftCardCurrency && card.giftCardBalanceAfter != null && `${fmt(card.giftCardBalanceAfter, card.giftCardCurrency)} will be left on it.`}</span>
+                                <button type="button" onClick={removeCode} className="border-b border-black text-[11.5px]">Remove</button>
+                            </p>
+                        ) : (
+                            <div className="flex items-end gap-3">
+                                <input aria-label="Gift card code" placeholder="Gift card code" value={codeText} autoComplete="off" spellCheck={false}
+                                    onChange={(e) => { setCodeText(formatCardCode(e.target.value)); setCodeError(null); setApplied(""); }}
+                                    // Enter applies the card; it must not place the order.
+                                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(); } }}
+                                    className="w-full border-0 border-b border-black/30 bg-transparent py-2 text-[13px] outline-none placeholder:text-black/50 focus:border-black" />
+                                <button type="button" onClick={applyCode} disabled={!codeText || !ready || checkingCard} className="border border-black px-4 py-2 text-[12px] disabled:opacity-40">{checkingCard ? "Checking…" : "Apply"}</button>
+                            </div>
+                        )}
+                        {codeError && <p role="alert" className="mb-0 mt-2 text-[12px] text-red-700">{codeError}</p>}
+                    </div>}
+                    {shown && !nothingToPay && quote.settlementCurrency && quote.settlementCurrency !== cur && quote.settlementAmount != null && (
                         <p className="mt-3 text-[11.5px] leading-5 text-black/60">You will be charged {fmt(quote.settlementAmount, quote.settlementCurrency)} at the current exchange rate.</p>
                     )}
                     {!live && <p className="mt-4 text-[12px] leading-5 text-black/60">Checkout is unavailable right now. Please try again shortly.</p>}
                     {skuError && <p role="alert" className="mt-4 text-[12px] text-red-700">{skuError}</p>}
                     {submitError && <p role="alert" className="mt-4 text-[12px] text-red-700">{submitError}</p>}
-                    <button disabled={submitting || !ready || !shown} className="btn-black mt-6 w-full disabled:opacity-40">{submitting ? "Redirecting to payment…" : "Pay now"}</button>
-                    <p className="mt-3 text-[11.5px] leading-5 text-black/55">You will be taken to our payment partner to complete your order securely.</p>
+                    <button disabled={submitting || !ready || !shown || checkingCard} className="btn-black mt-6 w-full disabled:opacity-40">{submitting ? (nothingToPay ? "Placing your order…" : "Redirecting to payment…") : nothingToPay ? "Place order" : "Pay now"}</button>
+                    <p className="mt-3 text-[11.5px] leading-5 text-black/55">{nothingToPay ? "Your gift card covers this order, so there is nothing more to pay." : "You will be taken to our payment partner to complete your order securely."}</p>
                     <Link to="/cart" className="label ulink mt-5 inline-block">Back to bag</Link>
                 </aside>
             </form>

@@ -25,6 +25,7 @@ import { Blog } from "@/pages/Blog"
 import { Cart } from "@/pages/Cart"
 import { Checkout } from "@/pages/Checkout"
 import { OrderStatus } from "@/pages/OrderStatus"
+import { ConfirmSubscription, Unsubscribe } from "@/pages/EmailChoices"
 import AdminApp from "@/admin/AdminApp"
 
 function ScrollToTop() {
@@ -67,6 +68,8 @@ export default function App() {
                     <Route path="/cart" element={<Cart />} />
                     <Route path="/checkout" element={<Checkout />} />
                     <Route path="/order-status" element={<OrderStatus />} />
+                    <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
+                    <Route path="/unsubscribe" element={<Unsubscribe />} />
                     <Route path="/pages/about-us" element={<About />} />
                     <Route path="/pages/faq" element={<Faq />} />
                     <Route path="/pages/contact-us" element={<Contact />} />

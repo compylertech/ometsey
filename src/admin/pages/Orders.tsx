@@ -8,7 +8,7 @@ import { useAdminData } from "../data";
 import { ADMIN, SOURCE_LABEL, STAGES, csvOf, placedTime, sourceLabel, sourceOf, stageOf } from "../model";
 import type { OrderStage } from "../model";
 import { usePaged, useSort } from "../hooks";
-import { Card, Drawer, Empty, FilterField, PageHead, Pagination, STAGE_LABEL, SortTh, OrderBadge, Tabs, Td, btn, fmtDate, fmtDateTime, inputBare, linkBtn, btnSolid } from "../ui";
+import { Card, Drawer, Empty, FilterField, PageHead, Pagination, STAGE_LABEL, SortTh, OrderBadge, Tabs, Td, btn, fmtDate, fmtDateTime, inputBare, linkBtn, btnSolid, Notice } from "../ui";
 import type { AdminOrder } from "../types";
 import { DataNotices } from "./notices";
 import { NewOrder } from "./NewOrder";
@@ -52,8 +52,11 @@ function OrderDetail({ order }: { order: AdminOrder }) {
                 <p className="m-0 mt-2 text-black/50">{fmtDateTime(order.placedAt)}{sourceOf(order) !== "storefront" ? ` · ${sourceLabel(order)}` : ""}</p>
             </div>
             {order.clientId && <div><Link to={`${ADMIN}/customers?customer=${encodeURIComponent(order.clientId)}`} className="a-link">View customer</Link></div>}
+            {order.giftCardProblem && (
+                <div><Notice tone="error"><strong>Do not ship.</strong> The buyer paid the rest, but the gift card’s part could not be taken. {order.giftCardProblem}</Notice></div>
+            )}
             {actions.top}
-            {unpaidNote(order) && (
+            {!order.giftCardProblem && unpaidNote(order) && (
                 <div className={`border px-3 py-2 ${order.paymentStatus === "FAILED" ? "border-[var(--a-st-can)] text-[var(--a-st-can)]" : "border-[var(--a-border)] text-black/60"}`}>
                     {unpaidNote(order)}{order.paymentStatus === "FAILED" ? ": the payment attempt did not go through. The customer may need a nudge to retry." : ": checkout was started but not completed."}
                 </div>
@@ -83,7 +86,8 @@ function OrderDetail({ order }: { order: AdminOrder }) {
                     {(order.discountTotal ?? 0) > 0 && <div className="flex justify-between"><span>Discount</span><span>−{money(order.discountTotal ?? 0)}</span></div>}
                     <div className="flex justify-between"><span>Shipping</span><span>{order.shippingWaived ? "Complimentary" : money(order.shippingTotal)}</span></div>
                     <div className="flex justify-between border-t border-[var(--a-border-soft)] pt-2 font-medium"><span>Total</span><span>{money(order.grandTotal)}</span></div>
-                    {order.paid && order.settlementAmount !== null && order.settlementCurrency && (
+                    {!!order.giftCardAmount && <div className="flex justify-between"><span>Gift card{order.giftCardLast4 ? ` ending ${order.giftCardLast4}` : ""}</span><span>−{money(order.giftCardAmount)}</span></div>}
+                    {order.paid && !!order.settlementAmount && order.settlementCurrency && (
                         <div className="flex justify-between text-black/60"><span>Charged{order.providerTransactionId ? ` · txn ${order.providerTransactionId}` : ""}</span><span>{formatMoney(order.settlementAmount, order.settlementCurrency)}</span></div>
                     )}
                 </div>
@@ -210,7 +214,7 @@ export function Orders() {
                                     <tr key={o.orderNumber} onClick={() => setOpenId(o.orderNumber)} className="cursor-pointer border-t border-[var(--a-border-soft)]">
                                         <Td className="font-medium">{o.orderNumber}</Td>
                                         <Td>{fmtDate(o.placedAt)}</Td><Td>{o.customerName || "—"}</Td><Td>{o.shipToCountry || "—"}</Td>{sources.length > 1 && <Td>{sourceLabel(o)}</Td>}
-                                        <Td><OrderBadge order={o} />{o.paymentStatus !== "FAILED" && unpaidNote(o) && <span className="mt-1 block text-[11px] text-black/50">{unpaidNote(o)}</span>}</Td><Td right>{formatMoney(o.grandTotal, o.currency)}</Td>
+                                        <Td><OrderBadge order={o} />{o.giftCardProblem && <span className="mt-1 block text-[11px] font-semibold text-[var(--a-st-can)]">Do not ship</span>}{o.paymentStatus !== "FAILED" && unpaidNote(o) && <span className="mt-1 block text-[11px] text-black/50">{unpaidNote(o)}</span>}</Td><Td right>{formatMoney(o.grandTotal, o.currency)}</Td>
                                     </tr>))}</tbody>
                             </table>
                         </div>

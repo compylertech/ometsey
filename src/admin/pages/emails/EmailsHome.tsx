@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 // local imports
 import { UnauthorizedError, deleteEmailTemplate, duplicateEmailTemplate, fetchEmailLog, fetchEmailTemplate, fetchEmailTemplates, resendEmail, updateEmailTemplate } from "../../api";
+import { useGiftCardOptions } from "@/lib/use-gift-cards";
 import { useAdminData } from "../../data";
 import { ADMIN } from "../../model";
 import { Card, Empty, Notice, PageHead, StatePill, Tabs, Td, Th, btn, btnSolid, fmtDateTime, linkBtn } from "../../ui";
@@ -26,6 +27,7 @@ const onOff = (enabled: boolean) => <StatePill label={enabled ? "On" : "Off"} co
 export function EmailsHome() {
     const { token, unauthorized } = useAdminData();
     const navigate = useNavigate();
+    const giftCards = useGiftCardOptions();
     const [params, setParams] = useSearchParams();
     const requested = params.get("tab") as Tab | null;
     const tab: Tab = requested && ["automatic", "custom", "sent", "subscribers"].includes(requested) ? requested : "automatic";
@@ -114,7 +116,8 @@ export function EmailsHome() {
     return (
         <>
             <PageHead title="Emails" subtitle="The emails your customers receive">
-                <Link to={`${ADMIN}/emails/gift-card`} className={`${btn} no-underline`}>Gift card email</Link>
+                {/* While gift cards are off, cards asked for by message are still sent from here. */}
+                {giftCards && !giftCards.enabled && <Link to={`${ADMIN}/emails/gift-card`} className={`${btn} no-underline`}>Gift card email</Link>}
                 <Link to={`${ADMIN}/emails/new`} className={`${btnSolid} no-underline`}>New email</Link>
             </PageHead>
             {error && <div className="mb-5"><Notice tone="error">{error} <button className={linkBtn} onClick={() => void load()}>Reload</button></Notice></div>}
@@ -147,7 +150,7 @@ export function EmailsHome() {
                                             <Td>
                                                 <span className="inline-flex items-center gap-3">
                                                     {onOff(t.enabled)}
-                                                    <button className={linkBtn} disabled={busy === t.key} onClick={() => void setEnabled(t.key, !t.enabled)}>{busy === t.key ? "…" : t.enabled ? "Switch off" : "Switch on"}</button>
+                                                    {t.key !== "GIFT_CARD_DELIVERY" && <button className={linkBtn} disabled={busy === t.key} onClick={() => void setEnabled(t.key, !t.enabled)}>{busy === t.key ? "…" : t.enabled ? "Switch off" : "Switch on"}</button>}
                                                 </span>
                                             </Td>
                                             <Td className="text-black/55">{t.updatedAt ? fmtDateTime(t.updatedAt) : "—"}</Td>

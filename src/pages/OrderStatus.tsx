@@ -30,7 +30,7 @@ export function OrderStatus() {
         try {
             const result = await fetchOrderStatus(reference);
             setOrder(result);
-            if (TERMINAL.has(result.paymentStatus)) {
+            if (result.paid || result.paymentStatus === "RECONCILIATION_NEEDED" || TERMINAL.has(result.paymentStatus)) {
                 setSettled(true);
                 if (result.paid) { clear(); try { sessionStorage.removeItem(KEY); } catch { /* nothing to clean up */ } }
                 return;
@@ -64,7 +64,10 @@ export function OrderStatus() {
     }
     if (!order) return <PageShell title="Order"><p className="py-16 text-center text-black/50">Confirming your payment…</p></PageShell>;
 
-    const headline = order.paid ? "Thank you, your order is confirmed"
+    // The money paid outside the card arrived but the card's share could not be taken.
+    const held = !order.paid && order.paymentStatus === "RECONCILIATION_NEEDED";
+    const headline = held ? "We need to check your gift card payment"
+        : order.paid ? "Thank you, your order is confirmed"
         : ["FAILED", "CANCELLED"].includes(order.paymentStatus) ? "Your payment didn’t go through"
         : settled ? "We haven’t received your payment yet" : "Confirming your payment…";
 
@@ -73,7 +76,8 @@ export function OrderStatus() {
             <div className="mx-auto max-w-xl text-[13px]">
                 <p className="text-[16px]">{headline}</p>
                 {order.paid && order.customerEmail && <p className="mt-2 text-black/65">A confirmation is on its way to {order.customerEmail}.</p>}
-                {!order.paid && settled && <p className="mt-2 text-black/65">If you were charged, it can take a few minutes to show here. Your order is kept, and you can write to us with this order number.</p>}
+                {held && <p className="mt-2 text-black/65">Your payment arrived, but the gift card part could not be taken. We will be in touch. Please do not pay again.</p>}
+                {!order.paid && !held && settled && <p className="mt-2 text-black/65">If you were charged, it can take a few minutes to show here. Your order is kept, and you can write to us with this order number.</p>}
                 <div className="mt-8 border border-line">
                     {order.items.map((i) => (
                         <div key={i.sku} className="flex justify-between border-b border-line px-5 py-4">
@@ -85,6 +89,7 @@ export function OrderStatus() {
                         {order.discountTotal > 0 && <div className="flex justify-between"><dt>Discount</dt><dd>−{fmt(order.discountTotal, order.currency)}</dd></div>}
                         <div className="flex justify-between"><dt>Shipping</dt><dd>{order.shippingTotal === 0 ? "Free" : fmt(order.shippingTotal, order.currency)}</dd></div>
                         <div className="label flex justify-between border-t border-line pt-3"><dt>Total</dt><dd>{fmt(order.grandTotal, order.currency)}</dd></div>
+                        {!!order.giftCardAmount && <div className="flex justify-between"><dt>Gift card</dt><dd>−{fmt(order.giftCardAmount, order.currency)}</dd></div>}
                     </dl>
                 </div>
                 <Link to="/collections/all" className="label ulink mt-8 inline-block">Continue shopping</Link>

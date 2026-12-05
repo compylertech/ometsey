@@ -1,3 +1,5 @@
+import { ApiError } from "@/lib/api"
+
 /**
  * Draws the Ometsey gift card for any amount: the brown front, and under it the value card with the amount.
  * The artwork comes from the shop's own card design (public/images/giftcard); only the amount is drawn here.
@@ -18,6 +20,13 @@ export function cardAmount(amount: number, currency: CardCurrency): string {
 }
 
 export const validCardAmount = (amount: number) => Number.isFinite(amount) && amount > 0 && amount <= 1_000_000;
+
+/** Why this amount can't be bought within the shop's limits, or null when it can. */
+export function amountProblem(text: string, currency: CardCurrency, { min, max }: { min: number; max: number }): string | null {
+    const amount = Number(text);
+    if (!/^\d+(\.\d{1,2})?$/.test(text.trim()) || amount < min || amount > max) return `Enter an amount from ${cardAmount(min, currency)} to ${cardAmount(max, currency)}.`;
+    return null;
+}
 
 let fontReady: Promise<unknown> | null = null;
 
@@ -69,3 +78,22 @@ export async function giftCardFile(amount: number, currency: CardCurrency): Prom
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The card image couldn’t be made."))), "image/jpeg", 0.9));
     return new File([blob], `ometsey-gift-card-${currency}-${amount}.jpg`, { type: "image/jpeg" });
 }
+
+/** A code as the buyer types it, grouped in fours. The server takes any case, with or without dashes. */
+export const formatCardCode = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16).replace(/(.{4})(?=.)/g, "$1-");
+
+/** The day a date falls on in Accra, which keeps no offset from UTC: "5 December 2027". */
+export const accraDate = (value: string | Date) => new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** A card expires at the start of `expiresAt`, so the last day it can be spent is the one before. */
+export const lastValidDay = (expiresAt: string) => accraDate(new Date(new Date(expiresAt).getTime() - 1));
+
+const CARD_ERRORS: Record<string, string> = {
+    GIFT_CARD_INVALID: "This code cannot be used.",
+    GIFT_CARD_EXPIRED: "This card has expired.",
+    GIFT_CARD_EMPTY: "There is nothing left to spend on this card, or money is held by an order still being paid.",
+    GIFT_CARDS_NOT_ENABLED: "Gift cards are not accepted here yet.",
+    GIFT_CARD_TOO_MANY_ATTEMPTS: "Too many wrong codes. Please wait a while before trying again.",
+};
+/** The message for a refusal about the card itself, or null when the failure is about something else. */
+export const cardError = (e: unknown): string | null => (e instanceof ApiError && e.code ? CARD_ERRORS[e.code] ?? null : null);

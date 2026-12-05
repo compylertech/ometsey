@@ -72,7 +72,7 @@ export function OrderDetail() {
                 <div className="flex min-w-0 flex-[3_1_380px] flex-col gap-8">
                     <section className="border border-[var(--om-border)] bg-[var(--om-surface)] p-7">
                         <div className="mb-6 flex items-center justify-between gap-4"><h2 className="eyebrow m-0">Order status</h2><StatusPill order={order} /></div>
-                        {closed ? <p className="m-0 text-[var(--om-ink-soft)]">This order was {order.orderStatus === "CANCELLED" ? "cancelled" : "refunded"}. If that isn’t what you expected, please contact us.</p> : (
+                        {!order.paid && order.paymentStatus === "RECONCILIATION_NEEDED" ? <p className="m-0 text-[var(--om-ink-soft)]">Your payment arrived, but the gift card part could not be taken. We will be in touch. Please do not pay again.</p> : closed ? <p className="m-0 text-[var(--om-ink-soft)]">This order was {order.orderStatus === "CANCELLED" ? "cancelled" : "refunded"}. If that isn’t what you expected, please contact us.</p> : (
                             <>
                                 <ol className="m-0 list-none p-0">
                                     {STAMPS.map((s, i) => {
@@ -137,10 +137,11 @@ export function OrderDetail() {
                             <dt>Delivery</dt><dd className="m-0 text-right">{order.shippingTotal > 0 ? fmt(order.shippingTotal, order.currency) : "Free"}</dd>
                             {order.discountTotal > 0 && <><dt>Discount</dt><dd className="m-0 text-right">−{fmt(order.discountTotal, order.currency)}</dd></>}
                             {order.taxTotal > 0 && <><dt>Tax</dt><dd className="m-0 text-right">{fmt(order.taxTotal, order.currency)}</dd></>}
-                            <dt className="mt-2 border-t border-[var(--om-border)] pt-3 font-semibold">{order.paid ? "Total paid" : "Total"}</dt>
+                            <dt className="mt-2 border-t border-[var(--om-border)] pt-3 font-semibold">{order.paid && !order.giftCardAmount ? "Total paid" : "Total"}</dt>
                             <dd className="m-0 mt-2 border-t border-[var(--om-border)] pt-3 text-right font-semibold">{fmt(order.grandTotal, order.currency)}</dd>
+                            {!!order.giftCardAmount && <><dt>Gift card</dt><dd className="m-0 text-right">−{fmt(order.giftCardAmount, order.currency)}</dd></>}
                         </dl>
-                        {order.settlementCurrency && order.settlementCurrency !== order.currency && order.settlementAmount != null && (
+                        {order.settlementCurrency && order.settlementCurrency !== order.currency && !!order.settlementAmount && (
                             <p className="m-0 mt-3 text-[12px] text-[var(--om-muted)]">Charged as {fmt(order.settlementAmount, order.settlementCurrency)}.</p>
                         )}
                     </section>

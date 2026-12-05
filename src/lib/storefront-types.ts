@@ -125,6 +125,9 @@ export interface CheckoutRequest {
     discountCode?: string;
     /** The shopper's currency; send the same one to the quote and the checkout. */
     currency?: string;
+    giftCardCode?: string;
+    /** The buyer ticked "email me news". */
+    marketingOptIn?: boolean;
 }
 
 export interface QuoteRequest {
@@ -135,6 +138,7 @@ export interface QuoteRequest {
     email?: string;
     discountCode?: string;
     currency?: string;
+    giftCardCode?: string;
 }
 
 export interface Quote {
@@ -149,12 +153,21 @@ export interface Quote {
     shippingWaived: boolean;
     settlementCurrency: string | null;
     settlementAmount: number | null;
+    // Only set when a gift card code was sent. The first two are in the order's currency.
+    giftCardAmount?: number | null;
+    amountDue?: number | null;
+    /** In the card's own currency. */
+    giftCardBalanceAfter?: number | null;
+    giftCardCurrency?: string | null;
 }
 
 export interface CheckoutResponse {
     orderNumber: string;
     reference: string;
-    authorizationUrl: string;
+    /** Null when a gift card paid for everything: there is no payment page to go to. */
+    authorizationUrl: string | null;
+    giftCardAmount?: number | null;
+    paidInFull?: boolean;
     /** Currency the order is priced and displayed in. */
     currency: string;
     subtotal: number;
@@ -206,6 +219,8 @@ export interface OrderStatusResponse {
     grandTotal: number;
     settlementCurrency: string | null;
     settlementAmount: number | null;
+    /** The part paid by gift card, in the order's currency. */
+    giftCardAmount?: number | null;
     placedAt: string | null;
     items: OrderStatusItem[];
     // Only present on a signed-in customer's own orders (the public lookup by payment reference leaves them out).

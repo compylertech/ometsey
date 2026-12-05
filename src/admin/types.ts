@@ -57,6 +57,11 @@ export interface AdminOrder {
     trackingNumber?: string | null;
     trackingUrl?: string | null;
     shippedAt?: string | null;
+    /** The part paid by gift card, in the order's currency. */
+    giftCardAmount?: number | null;
+    giftCardLast4?: string | null;
+    /** Set when the card's part could not be taken: the order must not be shipped. */
+    giftCardProblem?: string | null;
 }
 
 /** Where a manual order came from; the server reports "storefront" for website orders. */
@@ -560,3 +565,65 @@ export interface EmailLogRow {
 
 /** Someone on the mailing list; `subscribed` is false when they have unsubscribed since. */
 export interface Subscriber { email: string; source: string; subscribedAt: string; subscribed: boolean }
+
+export type GiftCardStatus = "AWAITING_PAYMENT" | "SCHEDULED" | "ACTIVE" | "USED_UP" | "EXPIRED" | "DISABLED";
+
+export interface AdminGiftCard {
+    id: string;
+    codeLast4: string;
+    status: GiftCardStatus;
+    currency: string;
+    initialAmount: number;
+    balance: number;
+    purchaserName: string | null;
+    purchaserEmail: string | null;
+    recipientName: string | null;
+    recipientEmail: string;
+    deliverOn: string | null;
+    deliveredAt: string | null;
+    expiresAt: string | null;
+    /** Who issued it by hand; null for a card that was bought. */
+    issuedBy: string | null;
+    sendAttempts: number;
+    createdAt: string;
+}
+
+export interface GiftCardPage { content: AdminGiftCard[]; totalElements: number; totalPages: number; number: number; size: number }
+
+export interface GiftCardTotals { currency: string; sold: number; issuedByHand: number; adjusted: number; spent: number; expired: number; outstanding: number }
+
+export interface GiftCardEvent {
+    type: "ISSUE" | "HOLD" | "RELEASE" | "CAPTURE" | "REFUND" | "ADJUST" | "EXPIRE" | "DISABLE" | "ENABLE" | "EXTEND" | "RESEND";
+    amount: number;
+    movesBalance: boolean;
+    orderNumber: string | null;
+    orderAmount: number | null;
+    orderCurrency: string | null;
+    actor: string | null;
+    note: string | null;
+    validUntil: string | null;
+    at: string;
+}
+
+export interface GiftCardDetail {
+    card: AdminGiftCard;
+    message: string | null;
+    imageUrl: string | null;
+    available: number;
+    paymentId: string | null;
+    history: GiftCardEvent[];
+}
+
+export interface IssueGiftCardRequest {
+    requestId: string;
+    amount: number;
+    currency: string;
+    recipientEmail: string;
+    recipientName?: string;
+    senderName?: string;
+    message?: string;
+    deliverOn?: string;
+    reason: string;
+}
+
+export type GiftCardAction = "resend" | "disable" | "enable" | "adjust" | "extend";

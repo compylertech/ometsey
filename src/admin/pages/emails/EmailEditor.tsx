@@ -14,6 +14,10 @@ import { BroadcastPanel, TestSend } from "./SendPanel";
 
 const BACK = `${ADMIN}/emails`;
 
+/** The server offers the gift card variables to every automatic email, but they only fill in on these. */
+const GIFT_KEYS = new Set(["GIFT_CARD_DELIVERY", "GIFT_CARD_RECEIPT", "GIFT_CARD_SENT"]);
+const GIFT_VARIABLE = /\{\{(recipientName|recipientEmail|senderName|giftMessage|giftAmount|giftDeliveryDate)\}\}/;
+
 interface Draft {
     name: string;
     subject: string;
@@ -56,7 +60,7 @@ export function EmailEditor() {
     // ---- load
     useEffect(() => {
         let live = true;
-        fetchEmailVariables(token).then((v) => live && setVariables(v)).catch(() => undefined);
+        fetchEmailVariables(token).then((v) => live && setVariables(v.filter((x) => GIFT_KEYS.has(key ?? "") || !GIFT_VARIABLE.test(x.insert)))).catch(() => undefined);
         if (isNew) {
             setSaved(null); setDraft(BLANK); setBaseline(snapshot(BLANK)); setLoading(false);
             return () => { live = false; };
@@ -169,6 +173,9 @@ export function EmailEditor() {
                     {draft.enabled ? "This email is ON: customers receive it automatically." : "This email is OFF: customers are not sent it yet. Read it through, send yourself a test, then switch it on."}
                 </Notice></div>
             )}
+            {key === "GIFT_CARD_DELIVERY" && (
+                <div className="mb-5"><Notice>This email carries the card, so it is always on. The picture, amount, code and expiry are added before the first button when it is sent.</Notice></div>
+            )}
             {saveError && <div className="mb-5"><Notice tone="error">{saveError}</Notice></div>}
             {problems.length > 0 && (
                 <div className="mb-5"><Notice tone="error">
@@ -194,7 +201,7 @@ export function EmailEditor() {
                                 <input ref={subjectRef} value={draft.subject} maxLength={150} aria-label="Subject line" onChange={(e) => patch({ subject: e.target.value })} className={inputCls} />
                             </div>
                             <label className="flex items-center gap-2 text-[13px]">
-                                <input type="checkbox" checked={draft.enabled} onChange={(e) => patch({ enabled: e.target.checked })} />
+                                <input type="checkbox" checked={draft.enabled} disabled={key === "GIFT_CARD_DELIVERY"} onChange={(e) => patch({ enabled: e.target.checked })} />
                                 {saved?.system ? "Send this email automatically" : "Ready to send (switch off to keep it as a draft)"}
                             </label>
                         </div>

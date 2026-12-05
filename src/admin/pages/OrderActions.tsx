@@ -66,9 +66,11 @@ export function useOrderActions(order: AdminOrder): { buttons: ReactNode; top: R
     }
 
     const shipped = stage === "SHIPPED";
-    const canShip = stage === "AWAITING_FULFILMENT" || shipped;
-    const canDeliver = shipped;
-    const canPay = status === "PLACED" && !order.paid;
+    // An order whose gift card part failed must not be shipped, nor recorded as paid.
+    const problem = !!order.giftCardProblem;
+    const canShip = !problem && (stage === "AWAITING_FULFILMENT" || shipped);
+    const canDeliver = !problem && shipped;
+    const canPay = !problem && status === "PLACED" && !order.paid;
     const refunds = order.paid;
     const canCancel = (status === "PLACED" && !order.paid) || (order.paid && (status === "PLACED" || status === "PROCESSING"));
     const trackingReady = tracking.trim().length > 0;
@@ -125,6 +127,7 @@ export function useOrderActions(order: AdminOrder): { buttons: ReactNode; top: R
                     <p className="m-0 text-[12px] text-black/65">
                         {refunds
                             ? `This will refund ${money} to the customer. A card refund can take a while to settle, and if it fails the order is left as it is.`
+                            : problem ? "The buyer did pay part of this order. Check in Paystack that it is refunded."
                             : "No payment was taken, so nothing is refunded. Their open payment link stops working."}
                     </p>
                     <Field label="Reason (optional)"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={400} placeholder="e.g. customer asked" className={inputCls} /></Field>

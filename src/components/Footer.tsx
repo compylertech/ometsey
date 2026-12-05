@@ -72,7 +72,7 @@ export function Footer() {
                 <div>
                     <h4 className="label-wide mb-3">Join the Ometsey mailing list</h4>
                     <p className="mb-5 max-w-md text-[12px] leading-5 text-black/70">Early access, VIP events and adventures.</p>
-                    {sent ? <p className="text-sm">Thank you — you're on the list.</p> : (
+                    {sent ? <p className="text-sm">Check your email and click the link to confirm.</p> : (
                         <form onSubmit={subscribe} className="flex max-w-md border-b border-black">
                             <input required type="email" name="email" aria-label="Email" placeholder="Email" className="flex-1 border-0 bg-transparent py-3 text-sm outline-none" />
                             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 opacity-0" />

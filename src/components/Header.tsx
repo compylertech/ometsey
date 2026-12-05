@@ -71,7 +71,8 @@ function Search({ onClose }: { onClose: () => void }) {
                         <span>{p.title}</span><span>{fmtProduct(p)}</span>
                     </Link>
                 ))}
-                {q.trim() && !hits.length && <p className="text-sm text-black/60">No results for “{q}”.</p>}
+                {"gift card".includes(q.trim().toLowerCase()) && q.trim().length > 2 && <Link to="/pages/gift-card" onClick={onClose} className="label flex justify-between border-b border-line py-3"><span>Gift Card</span></Link>}
+                {q.trim() && !hits.length && !(q.trim().length > 2 && "gift card".includes(q.trim().toLowerCase())) && <p className="text-sm text-black/60">No results for “{q}”.</p>}
             </div>
         </div>
     )
@@ -93,7 +94,7 @@ export function Header() {
                 style={overHero ? { top: "var(--announcement, 45px)" } : undefined}>
                 <div className="relative flex items-start justify-between px-5 py-5 lg:px-6">
                     <button aria-label="Open menu" onClick={() => setMenu(true)}><MenuIcon /></button>
-                    <Link to="/" aria-label="Ometsey" className="absolute left-1/2 top-3 -translate-x-1/2"><img src="/images/brand/logo.png" alt="Ometsey" className="h-14 w-auto" /></Link>
+                    <Link to="/" aria-label="Ometsey" className="absolute left-1/2 top-3 -translate-x-1/2"><img src="/images/brand/icon.png" alt="Ometsey" className="h-14 w-14" /></Link>
                     <div className="flex items-start gap-8">
                         <CurrencySelect className="hidden pt-0.5 lg:block" />
                         <div className="flex flex-col items-center gap-3">

@@ -6,6 +6,7 @@ import { useMenu } from "@/lib/menu"
 import { useProducts, useSizes } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
+import { GiftCardTile } from "@/components/GiftCardTile"
 import { CloseIcon } from "@/components/Icons"
 
 type Sort = "featured" | "low" | "high" | "az";
@@ -83,6 +84,8 @@ function CollectionPage({ handle }: { handle: string }) {
     if (sort === "high") items.sort((a, b) => priceOf(b) - priceOf(a));
     if (sort === "az") items.sort((a, b) => a.title.localeCompare(b.title));
 
+    // The gift card leads the main shop. It has no size, colour or fixed price, so any filter leaves it out.
+    const giftCard = handle === "all" && !(stock.length || cats.length || colors.length || sizes.length) && min === null && max === null;
     const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
     const page = Math.min(Math.max(1, Number(params.get("page")) || 1), pages);
     const visible = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -123,7 +126,7 @@ function CollectionPage({ handle }: { handle: string }) {
 
             {/* Toolbar */}
             <div className="mt-8 flex items-center justify-end gap-6 text-[12px]">
-                <span>Items: {items.length}</span>
+                <span>Items: {items.length + (giftCard ? 1 : 0)}</span>
                 <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M3 7h18M3 17h18" /><circle cx="9" cy="7" r="2.5" fill="#fffef8" /><circle cx="15" cy="17" r="2.5" fill="#fffef8" /></svg>
                     Filter
@@ -185,8 +188,9 @@ function CollectionPage({ handle }: { handle: string }) {
 
             {/* Grid */}
             <div ref={gridTop} className="scroll-mt-4" />
-            {items.length ? (
+            {items.length || giftCard ? (
                 <div className="mt-6 grid grid-cols-2 gap-x-2 gap-y-10 md:grid-cols-3 lg:grid-cols-5">
+                    {giftCard && page === 1 && <GiftCardTile />}
                     {visible.map((p) => <ProductCard key={p.handle} product={p} />)}
                 </div>
             ) : <p className="py-24 text-center text-sm text-black/60">No products match. <button onClick={clear} className="underline">Clear filters</button></p>}

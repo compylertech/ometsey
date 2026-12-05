@@ -99,8 +99,12 @@ export async function subscribeToNews(email: string, website: string): Promise<v
         body: JSON.stringify({ email, website }),
     });
     if (response.status === 429) throw new Error("Too many tries. Please try again later.");
-    if (response.status === 400) throw new Error("Enter a valid email address.");
-    if (!response.ok) throw new Error("We couldn’t add you just now. Please try again.");
+    if (response.ok) return;
+    // A 400 is not always a bad address: the confirmation email may have failed to send, and that must be said.
+    let error: { code?: string; message?: string } | undefined;
+    try { error = (await response.json())?.error; } catch { error = undefined; }
+    if (error?.code === "VALIDATION_ERROR") throw new Error("Enter a valid email address.");
+    throw new Error((response.status === 400 && error?.message) || "We couldn’t add you just now. Please try again.");
 }
 
 /** The links in sign-up and unsubscribe emails: each carries a signed token naming the address. */

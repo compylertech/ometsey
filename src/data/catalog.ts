@@ -14,19 +14,26 @@ export interface NavItem {
 
 export const PROMO = { text: "Worldwide Shipping", to: "/collections/all" };
 
+/**
+ * The named collections the shop shows, in this order and under these names. The backend holds more lists than
+ * these (product types, one-off sets); only what is here appears as a collection.
+ */
+export const COLLECTIONS: { slug: string; label: string }[] = [
+    { slug: "refined-basics-ii", label: "Refined Basics II" },
+    { slug: "verses-of-versatile", label: "Verses of Versatility" },
+    { slug: "refined-basics", label: "Refined Basics I" },
+    { slug: "capsule-collection", label: "2024 Capsule Collection" },
+    { slug: "siso", label: "SiSo 2023 Holiday Edit" },
+];
+const collectionLinks: NavLink[] = COLLECTIONS.map((c) => ({ label: c.label, to: `/collections/${c.slug}` }));
+
 export const NAV: NavItem[] = [
     { label: "Home", to: "/" },
     { label: "Shop", to: "/collections/all" },
     { label: "New In", to: "/collections/new-in" },
     {
         label: "Collections", to: "/collections/all",
-        links: [
-            { label: "Refined Basics", to: "/collections/refined-basics" },
-            { label: "2024 Capsule Collection", to: "/collections/capsule-collection" },
-            { label: "SiSo – 2023 Holiday Edit", to: "/collections/siso" },
-            { label: "2023 Capsule Collection", to: "/collections/2023-capsule-collection" },
-            { label: "Modern Retro II", to: "/collections/modern-retro-2" },
-        ],
+        links: collectionLinks,
     },
     { label: "Gift Card", to: "/pages/gift-card" },
 ];
@@ -70,16 +77,14 @@ export const FOOTER_GROUPS: { heading: string; links: NavLink[] }[] = [
     { heading: "Shopping", links: [
         { label: "Shop Now", to: "/collections/all" },
         { label: "New In", to: "/collections/new-in" },
-        { label: "2024 Capsule Collection", to: "/collections/capsule-collection" },
-        { label: "SiSo 2023 Holiday Edit", to: "/collections/siso" },
-        { label: "2023 Capsule Collection", to: "/collections/2023-capsule-collection" },
+        ...collectionLinks,
         { label: "Track Your Order", to: "/pages/order-tracking" },
     ] },
 ];
 
 export const STORE = {
-    phone: "+233 54 382 1846",
-    address: "Commandos, Adenta, Adenta Municipality, Accra, Ghana",
+    phone: "+233 54 661 7617",
+    address: "1 Pawpaw Street, East Legon, Accra, Ghana",
     email: "sales@ometsey.com",
 };
 
@@ -220,6 +225,7 @@ export const COLLECTION_TITLES: Record<string, string> = {
     "verses-of-versatile": "Verses of Versatile", "amal-set": "Amal Set", "mini-dress": "Mini Dresses", "maxi-dress": "Maxi Dresses",
     dress: "Dresses", "long-dress": "Long Dresses", "corset-dress": "Corset Dresses",
     "two-piece": "Two Piece", sets: "Sets", pants: "Pants", accessories: "Accessories",
+    ...Object.fromEntries(COLLECTIONS.map((c) => [c.slug, c.label])),
 };
 
 export function productsFor(products: Product[], handle: string): Product[] {
@@ -236,12 +242,6 @@ export const HERO_SLIDES = [
     "/images/hero/slide-1.jpeg",
     "/images/hero/slide-2.jpeg",
     "/images/hero/slide-3.jpeg",
-];
-
-export const COLLECTION_TILES = [
-    { title: "SiSo – 2023 Holiday Edit", to: "/collections/siso", image: "/images/collections/IMG_0080-scaled.jpg" },
-    { title: "Modern Retro II", to: "/collections/modern-retro-2", image: "/images/collections/0F7A5210-scaled.jpg" },
-    { title: "2023 Capsule Collection", to: "/collections/2023-capsule-collection", image: "/images/collections/IMG_9777-scaled.jpg" },
 ];
 
 export const BEST_SELLERS = [

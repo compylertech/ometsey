@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { BEST_SELLERS, COLLECTION_TILES, HERO_SLIDES } from "@/data/catalog"
+import { BEST_SELLERS, COLLECTIONS, HERO_SLIDES, productsFor, type Product } from "@/data/catalog"
 import { useProducts } from "@/store/shop"
 import { ProductCard } from "@/components/ProductCard"
 
@@ -29,17 +29,41 @@ function Hero() {
     )
 }
 
-function Tiles({ title, items }: { title: string; items: { title: string; to: string; image: string }[] }) {
+/** One heading style for every section, so the page reads as a set. */
+function SectionHead({ eyebrow, title, to }: { eyebrow?: string; title: string; to?: string }) {
     return (
-        <section className="px-5 py-10 lg:px-6">
-            <h2 className="mb-8 text-center text-[22px] font-light uppercase tracking-wide text-brand">{title}</h2>
-            <div className="grid gap-4 md:grid-cols-3">
+        <div className="mb-8 text-center">
+            {eyebrow && <p className="mb-1 text-[9px] uppercase tracking-[0.1em]">{eyebrow}</p>}
+            <h2 className="text-[22px] font-light uppercase tracking-wide text-brand">{title}</h2>
+            {to && <Link to={to} className="label ulink mt-3 inline-block">Shop</Link>}
+        </div>
+    )
+}
+
+function ProductRow({ eyebrow, title, to, products }: { eyebrow?: string; title: string; to: string; products: Product[] }) {
+    if (!products.length) return null;
+    return (
+        <section className="px-5 py-12 lg:px-6">
+            <SectionHead eyebrow={eyebrow} title={title} to={to} />
+            <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4">
+                {products.map((p) => <ProductCard key={p.handle} product={p} />)}
+            </div>
+        </section>
+    )
+}
+
+function Tiles({ title, items, columns }: { title: string; items: { title: string; to: string; image: string }[]; columns: string }) {
+    if (!items.length) return null;
+    return (
+        <section className="px-5 py-12 lg:px-6">
+            <SectionHead title={title} />
+            <div className={`grid gap-4 ${columns}`}>
                 {items.map((t) => (
                     <Link key={t.title} to={t.to} className="group relative block overflow-hidden">
                         <img src={t.image} alt={t.title} loading="lazy" className="aspect-[3/4] w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                        <div className="absolute left-0 top-0 p-5 text-white">
-                            <p className="text-xl font-light drop-shadow">{t.title}</p>
-                            <span className="label ulink mt-3 inline-block">Shop Now</span>
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-4 pt-12 text-white">
+                            <p className="text-[15px] font-light">{t.title}</p>
+                            <span className="label ulink mt-2 inline-block">Shop Now</span>
                         </div>
                     </Link>
                 ))}
@@ -50,26 +74,25 @@ function Tiles({ title, items }: { title: string; items: { title: string; to: st
 
 export function Home() {
     const products = useProducts();
-    const arrivals = products.filter((p) => p.tags.includes("new-in")).slice(0, 4);
+    // Nothing appears twice: the pieces marked new are kept for "New In", so the collection shows its others
+    // (unless it has too few of them to fill a row).
+    const collection = productsFor(products, "refined-basics-ii");
+    const others = collection.filter((p) => !p.tags.includes("new-in"));
+    const refined = (others.length >= 4 ? others : collection).slice(0, 4);
+    const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
+    // Each collection is pictured by one of its own pieces, in the shop's order.
+    const tiles = COLLECTIONS.flatMap((c) => {
+        const image = productsFor(products, c.slug).find((p) => p.images[0])?.images[0];
+        return image ? [{ title: c.label, to: `/collections/${c.slug}`, image }] : [];
+    });
     return (
         <>
             <Hero />
 
-            <section className="px-5 py-10 lg:px-6">
-                <div className="mb-8 flex items-end justify-between">
-                    <div>
-                        <p className="text-[9px] uppercase tracking-[0.1em]">Just landed</p>
-                        <h2 className="text-[22px] font-light uppercase text-brand">New Arrivals</h2>
-                    </div>
-                    <Link to="/collections/new-in" className="label ulink">Shop</Link>
-                </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4">
-                    {arrivals.map((p) => <ProductCard key={p.handle} product={p} />)}
-                </div>
-            </section>
-
-            <Tiles title="Collections" items={COLLECTION_TILES} />
-            <Tiles title="Best Sellers" items={BEST_SELLERS} />
+            <ProductRow eyebrow="Just landed" title="Refined Basics II" to="/collections/refined-basics-ii" products={refined} />
+            <ProductRow title="New In" to="/collections/new-in" products={newIn} />
+            <Tiles title="Collections" items={tiles} columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-5" />
+            <Tiles title="Best Sellers" items={BEST_SELLERS} columns="md:grid-cols-3" />
 
             {/* Brand statement, as worded on ometsey.com */}
             <section className="mx-auto max-w-4xl px-5 py-24 text-center">

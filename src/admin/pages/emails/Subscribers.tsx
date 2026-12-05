@@ -41,7 +41,7 @@ export function Subscribers() {
     }, [token, unauthorized]);
 
     const filtered = (rows ?? []).filter((s) => s.email.includes(q.trim().toLowerCase()));
-    const paged = usePaged(filtered, q, 25);
+    const paged = usePaged(filtered, q);
     const current = (rows ?? []).filter((s) => s.subscribed).length;
 
     if (error) return <Notice tone="error">Couldn’t load subscribers: {error}</Notice>;
@@ -67,7 +67,7 @@ export function Subscribers() {
                                     </tr>))}</tbody>
                             </table>
                         </div>
-                        <Pagination p={paged} />
+                        <Pagination p={paged} always />
                     </>
                 ) : <Empty>{rows === null ? "Loading…" : rows.length ? "No addresses match." : "No one has subscribed yet."}</Empty>}
             </Card>

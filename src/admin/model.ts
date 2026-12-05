@@ -41,6 +41,7 @@ export const sourceOf = (o: AdminOrder) => o.source ?? "storefront";
 
 export const SOURCE_LABEL: Record<string, string> = {
     storefront: "Website", whatsapp: "WhatsApp", in_store: "In store", phone: "Phone", other: "Other",
+    old_site: "Old website", direct_sale: "Direct sale",
 };
 export const sourceLabel = (o: AdminOrder) => SOURCE_LABEL[sourceOf(o)] ?? sourceOf(o);
 

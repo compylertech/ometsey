@@ -8,7 +8,7 @@ import { fetchExchangeRates, fetchStockAlerts } from "../api";
 import type { ExchangeRate } from "../types";
 import { useAdminData } from "../data";
 import { ADMIN, STAGES, earns, placedTime, stageOf } from "../model";
-import { BRAND, Card, Empty, Icons, PageHead, STAGE_COLOR, STAGE_LABEL, OrderBadge, Stat, Td, Th, fmtDate, linkBtn } from "../ui";
+import { BRAND, Card, Empty, Icons, PageHead, STAGE_COLOR, STAGE_LABEL, OrderBadge, Stat, Td, Th, fmtDate, inputBare, linkBtn } from "../ui";
 import { DataNotices } from "./notices";
 
 const RANGES = [7, 30, 90] as const;
@@ -51,7 +51,9 @@ function RevenueChart({ points, currency }: { points: Point[]; currency: string 
     const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
     const area = `${line} L${x(n - 1).toFixed(1)},${T + ph} L${x(0).toFixed(1)},${T + ph} Z`;
     const ticks = [0, 1, 2, 3, 4].map((k) => (top / 4) * k);
-    const labelIdx = [0, Math.floor((n - 1) / 2), n - 1];
+    const labelIdx = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
+    // Over most of a year or more, a day and month alone would not say which year.
+    const withYear = n > 300;
 
     const move = (e: React.MouseEvent) => {
         const r = box.current!.getBoundingClientRect();
@@ -76,9 +78,10 @@ function RevenueChart({ points, currency }: { points: Point[]; currency: string 
                 ))}
                 <path d={area} fill={`url(#${gid})`} />
                 <path d={line} fill="none" stroke={BRAND} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+                {n === 1 && <circle cx={x(0)} cy={y(points[0].value)} r="5" fill={BRAND} />}
                 {labelIdx.map((i) => (
                     <text key={i} x={x(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="10.5" fill="#000" fillOpacity="0.45">
-                        {new Date(`${points[i].day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                        {new Date(`${points[i].day}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "2-digit" as const } : {}) })}
                     </text>
                 ))}
                 {hover !== null && hp && (
@@ -113,13 +116,44 @@ function CurrencyPicker({ options, value, onChange }: { options: string[]; value
     );
 }
 
-function RangePicker({ value, onChange }: { value: number; onChange: (n: (typeof RANGES)[number]) => void }) {
+/** The admin's own first and last day, both included. */
+interface Period { from: string; to: string }
+
+/** Longer than this and the daily chart stops being readable (and the loop that builds it grows without end). */
+const MAX_DAYS = 1830;
+
+/** Midnight at the start of the first day and at the end of the last, in either order, and how many days that is. */
+function periodBounds({ from, to }: Period) {
+    const [first, last] = from <= to ? [from, to] : [to, from];
+    const end = new Date(`${last}T00:00:00`);
+    end.setDate(end.getDate() + 1);
+    const days = Math.min(MAX_DAYS, Math.max(1, Math.round((end.getTime() - new Date(`${first}T00:00:00`).getTime()) / DAY)));
+    return { start: end.getTime() - days * DAY, end: end.getTime(), days };
+}
+
+function RangePicker({ value, onChange, period, onPeriod }: { value: number; onChange: (n: (typeof RANGES)[number]) => void; period: Period | null; onPeriod: (p: Period) => void }) {
+    const today = dayKey(Date.now());
+    const set = (patch: Partial<Period>) => {
+        const next = { ...period!, ...patch };
+        // A half-typed or cleared date keeps the last complete one on screen.
+        if (next.from && next.to) onPeriod(next);
+    };
     return (
-        <div className="inline-flex border border-[var(--a-border)] bg-white p-0.5">
-            {RANGES.map((r) => (
-                <button key={r} onClick={() => onChange(r)} className={`a-seg ${r === value ? "is-active" : ""}`}>{r} days</button>
-            ))}
-        </div>
+        <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="inline-flex border border-[var(--a-border)] bg-white p-0.5">
+                {RANGES.map((r) => (
+                    <button key={r} onClick={() => onChange(r)} className={`a-seg ${!period && r === value ? "is-active" : ""}`}>{r} days</button>
+                ))}
+                <button onClick={() => onPeriod(period ?? { from: dayKey(Date.now() - 29 * DAY), to: today })} className={`a-seg ${period ? "is-active" : ""}`}>Custom</button>
+            </span>
+            {period && (
+                <span className="inline-flex items-center gap-1.5">
+                    <input type="date" aria-label="From date" value={period.from} max={today} onChange={(e) => set({ from: e.target.value })} className={`${inputBare} w-[140px]`} />
+                    <span className="text-black/30">–</span>
+                    <input type="date" aria-label="To date" value={period.to} max={today} onChange={(e) => set({ to: e.target.value })} className={`${inputBare} w-[140px]`} />
+                </span>
+            )}
+        </span>
     );
 }
 
@@ -133,6 +167,7 @@ export function Overview() {
         return () => { live = false; };
     }, [token]);
     const [picked, setPicked] = useState<(typeof RANGES)[number] | null>(null);
+    const [period, setPeriod] = useState<Period | null>(null);
     const [table, setTable] = useState(false);
     // The rates the shop already charges with (saved in the backend); only read here, never changed from the dashboard.
     const [rates, setRates] = useState<ExchangeRate[] | null>(null);
@@ -177,7 +212,8 @@ export function Overview() {
 
     /*
      * Definitions (they must reconcile with the Orders page):
-     *  - window = orders whose placedAt falls in the last N days; previous window = the N days before.
+     *  - window = orders whose placedAt falls in the last N days, or between the two chosen dates; previous window =
+     *    the same number of days before that.
      *  - revenue = sum of grandTotal over window orders that are paid and not cancelled or refunded.
      *  - orders = count placed in the window; paid = those counted for revenue; AOV = revenue / paid.
      *  - deltas = percent change against the previous window; null (no arrow) when that was zero.
@@ -189,19 +225,23 @@ export function Overview() {
         const conv = (o: { currency: string }, n: number) => n * (rateTo(o.currency) ?? 0);
         const inWindow = (o: { placedAt: string | null }, from: number, to: number) => { const t = placedTime(o); return t >= from && t < to; };
         const paidIn = (from: number, to: number) => mine.filter((o) => earns(o) && inWindow(o, from, to));
-        const cur = paidIn(now - range * DAY, now + DAY);
-        const prev = paidIn(now - 2 * range * DAY, now - range * DAY);
+        const span = period ? periodBounds(period) : { start: now - range * DAY, end: now + DAY, days: range };
+        const before = span.start - span.days * DAY;
+        const cur = paidIn(span.start, span.end);
+        const prev = paidIn(before, span.start);
         const sum = (xs: typeof cur) => xs.reduce((n, o) => n + conv(o, o.grandTotal), 0);
         const revenue = sum(cur), prevRevenue = sum(prev);
-        const placed = mine.filter((o) => inWindow(o, now - range * DAY, now + DAY)).length;
-        const prevPlaced = mine.filter((o) => inWindow(o, now - 2 * range * DAY, now - range * DAY)).length;
+        const placed = mine.filter((o) => inWindow(o, span.start, span.end)).length;
+        const prevPlaced = mine.filter((o) => inWindow(o, before, span.start)).length;
 
         const byDay = new Map<string, Point>();
-        for (let i = range - 1; i >= 0; i--) { const k = dayKey(now - i * DAY); byDay.set(k, { day: k, value: 0, orders: 0 }); }
+        const lastDay = period ? span.end - DAY / 2 : now;
+        for (let i = span.days - 1; i >= 0; i--) { const k = dayKey(lastDay - i * DAY); byDay.set(k, { day: k, value: 0, orders: 0 }); }
         for (const o of cur) { const p = byDay.get(dayKey(placedTime(o))); if (p) { p.value += conv(o, o.grandTotal); p.orders += 1; } }
 
         const units = new Map<string, { title: string; qty: number; revenue: number }>();
         for (const o of cur) for (const it of o.items) {
+            if (it.sku === "DIRECT-SALE") continue;
             const key = it.name ?? it.sku;
             const u = units.get(key) ?? { title: key, qty: 0, revenue: 0 };
             u.qty += it.quantity; u.revenue += conv(o, it.totalPrice);
@@ -217,7 +257,7 @@ export function Overview() {
             dAov: pct(prev.length ? prevRevenue / prev.length : 0, cur.length ? revenue / cur.length : 0),
             toFulfil: toFulfil.length, fulfilValue, points: [...byDay.values()], top: [...units.values()].sort((a, b) => b.qty - a.qty).slice(0, 5), statuses, owed,
         };
-    }, [orders, range, currency, mode, rates]);
+    }, [orders, range, period, currency, mode, rates]);
 
     const maxQty = Math.max(...d.top.map((t) => t.qty), 1);
     const total = d.statuses.reduce((n, x) => n + x.n, 0) || 1;
@@ -229,7 +269,7 @@ export function Overview() {
             <PageHead title="Overview" subtitle={subtitle}>
                 <span className="inline-flex flex-wrap items-center gap-3">
                     {options.length > 1 && <CurrencyPicker options={options} value={mode} onChange={setChoice} />}
-                    <RangePicker value={range} onChange={setPicked} />
+                    <RangePicker value={range} onChange={(r) => { setPicked(r); setPeriod(null); }} period={period} onPeriod={setPeriod} />
                 </span>
             </PageHead>
             <DataNotices of={["orders"]} />
@@ -307,7 +347,7 @@ export function Overview() {
                     </div>
 
                     <div className="grid gap-6 xl:grid-cols-2">
-                        <Card title="Top products" action={<span className="text-[12px] text-black/40">Last {range} days</span>}>
+                        <Card title="Top products" action={<span className="text-[12px] text-black/40">{period ? `${fmtDate(`${period.from}T12:00:00`)} to ${fmtDate(`${period.to}T12:00:00`)}` : `Last ${range} days`}</span>}>
                             {d.top.length ? (
                                 <ul className="m-0 list-none space-y-4 p-0">
                                     {d.top.map((t) => (

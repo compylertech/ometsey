@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react"
 import { PageShell } from "@/components/Form"
 import { fetchSizeGuide, type SizeGuide } from "@/lib/customer-api"
-import { cell, labelOf } from "@/pages/account/Measurements"
+import { labelOf } from "@/pages/account/Measurements"
+
+/** The shop keeps the guide in centimetres; shoppers read it in inches, to the nearest half. */
+const inches = (cm: number) => Math.round((cm / 2.54) * 2) / 2;
+const inchCell = (c: { min: number; max: number } | undefined) => {
+    if (!c) return "—";
+    const lo = inches(c.min), hi = inches(c.max);
+    return lo === hi ? String(lo) : `${lo}–${hi}`;
+};
 
 /** Loads the shop's size table and draws it. Shared by the page and the product page's pop-up. */
 function SizeTable() {
@@ -15,15 +23,15 @@ function SizeTable() {
             {guide && (
                 <div className="overflow-x-auto">
                     <table className="w-full min-w-[320px] border-collapse text-left text-[13px]">
-                        <caption className="sr-only">Body measurements in {guide.unit} for each size</caption>
+                        <caption className="sr-only">Body measurements in inches for each size</caption>
                         <thead><tr className="border-b border-black/30">
                             <th scope="col" className="py-3 pr-4 font-semibold">Size</th>
-                            {guide.columns.map((c) => <th key={c} scope="col" className="py-3 pr-4 font-semibold">{labelOf(c)} ({guide.unit})</th>)}
+                            {guide.columns.map((c) => <th key={c} scope="col" className="py-3 pr-4 font-semibold">{labelOf(c)} (in)</th>)}
                         </tr></thead>
                         <tbody>{guide.rows.map((r) => (
                             <tr key={r.size} className="border-b border-black/10">
                                 <th scope="row" className="py-3 pr-4 font-normal">{r.size}</th>
-                                {guide.columns.map((c) => <td key={c} className="py-3 pr-4">{cell(r.measurements[c])}</td>)}
+                                {guide.columns.map((c) => <td key={c} className="py-3 pr-4">{inchCell(r.measurements[c])}</td>)}
                             </tr>
                         ))}</tbody>
                     </table>

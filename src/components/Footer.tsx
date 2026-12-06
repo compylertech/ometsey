@@ -96,7 +96,10 @@ export function Footer() {
                     {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
                 </div>
             </section>
-            <p className="px-5 pb-8 text-[11px] text-black/50 lg:px-6">© {new Date().getFullYear()} Ometsey</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pb-8 text-[11px] text-black/50 lg:px-6">
+                <p className="m-0">© {new Date().getFullYear()} Ometsey</p>
+                <p className="m-0">Made with love by <a href="https://compyler.io" target="_blank" rel="noopener noreferrer" className="ulink text-black/70">Compyler</a></p>
+            </div>
         </footer>
     )
 }

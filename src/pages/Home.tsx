@@ -81,7 +81,7 @@ export function Home() {
     const refined = (others.length >= 4 ? others : collection).slice(0, 4);
     const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
     // Each collection is pictured by one of its own pieces, in the shop's order.
-    const tiles = COLLECTIONS.flatMap((c) => {
+    const tiles = COLLECTIONS.filter((c) => c.slug !== "siso").flatMap((c) => {
         const image = productsFor(products, c.slug).find((p) => p.images[0])?.images[0];
         return image ? [{ title: c.label, to: `/collections/${c.slug}`, image }] : [];
     });
@@ -89,9 +89,9 @@ export function Home() {
         <>
             <Hero />
 
-            <ProductRow eyebrow="Just landed" title="Refined Basics II" to="/collections/refined-basics-ii" products={refined} />
-            <ProductRow title="New In" to="/collections/new-in" products={newIn} />
-            <Tiles title="Collections" items={tiles} columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-5" />
+            <ProductRow title="Refined Basics II" to="/collections/refined-basics-ii" products={refined} />
+            <ProductRow eyebrow="Just landed" title="New In" to="/collections/new-in" products={newIn} />
+            <Tiles title="Collections" items={tiles} columns="grid-cols-2 lg:grid-cols-4" />
             <Tiles title="Best Sellers" items={BEST_SELLERS} columns="md:grid-cols-3" />
 
             {/* Brand statement, as worded on ometsey.com */}

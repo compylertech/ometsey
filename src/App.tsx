@@ -17,6 +17,7 @@ import { BookAppointment } from "@/pages/BookAppointment"
 import { Gallery } from "@/pages/Gallery"
 import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
+import { SizeGuidePage } from "@/pages/SizeGuidePage"
 import { Account } from "@/pages/Account"
 import { useContact } from "@/store/contact"
 import { ResetPassword, VerifyEmail } from "@/pages/account/EmailLinks"
@@ -78,6 +79,7 @@ export default function App() {
                     <Route path="/pages/gallery" element={<Gallery />} />
                     <Route path="/pages/gift-card" element={<GiftCard />} />
                     <Route path="/pages/order-tracking" element={<OrderTracking />} />
+                    <Route path="/pages/size-guide" element={<SizeGuidePage />} />
                     <Route path={`${ACCOUNT_PATH}/*`} element={<Account />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />

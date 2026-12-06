@@ -1,14 +1,16 @@
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { Area, Field, OutlineButton, PageShell } from "@/components/Form"
-import { HOURS } from "@/data/catalog"
+import { CONTACT_EMAIL, HOURS } from "@/data/catalog"
 import { sendContactMessage } from "@/lib/api"
 import { useContact } from "@/store/contact"
 
 const label = "mb-3 text-[14px] uppercase underline underline-offset-4";
 
 export function Contact() {
-    const { phone, email, address, instagram } = useContact();
+    const { phone, address, instagram } = useContact();
+    // The Contact page gives the general address, not the sales one shown in the footer.
+    const email = CONTACT_EMAIL;
     const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
     const [error, setError] = useState<string | null>(null);
 

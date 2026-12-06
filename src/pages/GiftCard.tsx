@@ -76,7 +76,7 @@ function PurchaseForm({ options }: { options: GiftCardOptions }) {
             {/* Any change makes the quoted charge stale, so the confirm step is dropped. */}
             <form className="space-y-6" onSubmit={submit} onChange={() => setConfirm(null)}>
                 <div className="grid grid-cols-[1fr_auto] items-end gap-4">
-                    <Field label={`Amount (${limits.min.toLocaleString("en-GB")} to ${limits.max.toLocaleString("en-GB")})`} name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+                    <Field label="Amount" placeholder="" name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
                     <select aria-label="Currency" value={cur} onChange={(e) => setChosen(asCard(e.target.value))} className="border-0 border-b border-black/30 bg-transparent py-3 text-[13px] outline-none focus:border-black">
                         {sold.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>

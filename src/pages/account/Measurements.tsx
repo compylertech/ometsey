@@ -8,8 +8,8 @@ import { useApi, useLoad } from "@/lib/use-api"
 
 const LABEL: Record<string, string> = { bust: "Bust", waist: "Waist", hips: "Hips", shoulderWidth: "Shoulder width", armLength: "Arm length", height: "Height" };
 const FALLBACK_SIZES = ["UK 6", "UK 8", "UK 10", "UK 12", "UK 14", "UK 16", "UK 18"];
-const labelOf = (k: string) => LABEL[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
-const cell = (c: { min: number; max: number } | undefined) => (!c ? "—" : c.min === c.max ? String(c.min) : `${c.min}–${c.max}`);
+export const labelOf = (k: string) => LABEL[k] ?? k.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
+export const cell = (c: { min: number; max: number } | undefined) => (!c ? "—" : c.min === c.max ? String(c.min) : `${c.min}–${c.max}`);
 
 /** The last order records a bare "12"; the buttons and the guide say "UK 12". */
 const asGuideSize = (s: string, sizes: string[]) => (sizes.includes(s) ? s : sizes.find((x) => x.replace(/^UK\s*/i, "") === s.replace(/^UK\s*/i, "")) ?? s);

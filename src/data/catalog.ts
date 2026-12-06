@@ -79,8 +79,12 @@ export const FOOTER_GROUPS: { heading: string; links: NavLink[] }[] = [
         { label: "New In", to: "/collections/new-in" },
         ...collectionLinks,
         { label: "Track Your Order", to: "/pages/order-tracking" },
+        { label: "Size Guide", to: "/pages/size-guide" },
     ] },
 ];
+
+/** Shown on the Contact page. */
+export const CONTACT_EMAIL = "info@ometsey.com";
 
 export const STORE = {
     phone: "+233 54 661 7617",
@@ -96,7 +100,7 @@ export const STORE_HQ = {
 };
 
 export const HOURS = [
-    { days: "Tuesday – Saturday", hours: "9am – 7pm" },
+    { days: "Tuesday – Saturday", hours: "10am – 7pm" },
     { days: "Monday & Sunday", hours: "Closed" },
 ];
 

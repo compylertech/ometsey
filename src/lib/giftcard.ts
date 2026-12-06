@@ -50,7 +50,7 @@ async function image(src: string): Promise<HTMLImageElement> {
     return img;
 }
 
-export async function drawGiftCard(amount: number, currency: CardCurrency): Promise<HTMLCanvasElement> {
+export async function drawGiftCard(amount: number | null, currency: CardCurrency): Promise<HTMLCanvasElement> {
     const [front, value] = await Promise.all([image(FRONT), image(VALUE), loadFont()]);
     const canvas = document.createElement("canvas");
     canvas.width = WIDTH;
@@ -61,6 +61,7 @@ export async function drawGiftCard(amount: number, currency: CardCurrency): Prom
     ctx.drawImage(front, 0, 0, WIDTH, HEIGHT);
     ctx.drawImage(value, 0, HEIGHT + GAP, WIDTH, HEIGHT);
 
+    if (amount === null) return canvas;
     const text = cardAmount(amount, currency);
     ctx.fillStyle = "#593217";
     ctx.textAlign = "center";

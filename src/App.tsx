@@ -20,6 +20,9 @@ import { OrderTracking } from "@/pages/OrderTracking"
 import { Partnerships } from "@/pages/Partnerships"
 import { SizeGuidePage } from "@/pages/SizeGuidePage"
 import { TermsOfService } from "@/pages/TermsOfService"
+import { PrivacyPolicy } from "@/pages/PrivacyPolicy"
+import { ShippingDelivery } from "@/pages/ShippingDelivery"
+import { ReturnsExchanges } from "@/pages/ReturnsExchanges"
 import { Account } from "@/pages/Account"
 import { useContact } from "@/store/contact"
 import { ResetPassword, VerifyEmail } from "@/pages/account/EmailLinks"
@@ -86,6 +89,9 @@ export default function App() {
                     <Route path="/pages/order-tracking" element={<OrderTracking />} />
                     <Route path="/pages/size-guide" element={<SizeGuidePage />} />
                     <Route path="/pages/terms-of-service" element={<TermsOfService />} />
+                    <Route path="/pages/privacy-policy" element={<PrivacyPolicy />} />
+                    <Route path="/pages/shipping-and-delivery" element={<ShippingDelivery />} />
+                    <Route path="/pages/returns-and-exchanges" element={<ReturnsExchanges />} />
                     <Route path={`${ACCOUNT_PATH}/*`} element={<Account />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />

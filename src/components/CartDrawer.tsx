@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom"
-import { useProducts } from "@/store/shop"
+import { findDiscount, withDiscount } from "@/lib/discounts"
+import { useDiscounts, useProducts } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { useCart } from "@/store/cart"
 
 export function CartDrawer() {
     const { lines, open, setOpen, remove } = useCart();
     const products = useProducts();
+    const discounts = useDiscounts();
     const { fmt, priceOf } = useMoney();
     const rows = lines.flatMap((l) => {
         const product = products.find((p) => p.handle === l.handle);
-        return product ? [{ ...l, product }] : [];
+        return product ? [{ ...l, product: withDiscount(product, findDiscount(discounts, l.handle, l.discountCode)) }] : [];
     });
     const subtotal = rows.reduce((n, r) => n + priceOf(r.product) * r.qty, 0);
     const count = rows.reduce((n, r) => n + r.qty, 0);

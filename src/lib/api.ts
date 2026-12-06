@@ -1,5 +1,5 @@
 import { API_BASE_URL, TENANT_ID } from "@/config";
-import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
+import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, SaleDiscount, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
 /** A refusal from the server, keeping its code: some cases need their own screen. */
 export class ApiError extends Error {
@@ -58,6 +58,11 @@ export function createCheckout(payload: CheckoutRequest, token?: string | null):
 
 export function fetchOrderStatus(reference: string, signal?: AbortSignal): Promise<OrderStatusResponse> {
     return request<OrderStatusResponse>(`/orders/${encodeURIComponent(reference)}`, signal);
+}
+
+/** Discounts that are on now, for the Sale page. A revoked discount is not in the list. */
+export function fetchSaleDiscounts(signal?: AbortSignal): Promise<SaleDiscount[]> {
+    return request<SaleDiscount[]>("/discount-links", signal);
 }
 
 /** Where a guest's order is. Needs the order number and the email it was placed with; a wrong pair reads as "not found". */

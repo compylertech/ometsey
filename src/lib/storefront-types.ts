@@ -130,6 +130,16 @@ export interface CheckoutRequest {
     marketingOptIn?: boolean;
 }
 
+/** A discount that is on: a code, the piece it applies to and what it takes off. */
+export interface SaleDiscount {
+    code: string;
+    productSlug: string;
+    productName: string;
+    discountType: "PERCENTAGE" | "FIXED_AMOUNT";
+    discountValue: number;
+    currency: string | null;
+}
+
 export interface QuoteRequest {
     items: CheckoutLineItem[];
     /** ISO 3166-1 alpha-2. */

@@ -19,6 +19,7 @@ import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
 import { Partnerships } from "@/pages/Partnerships"
 import { SizeGuidePage } from "@/pages/SizeGuidePage"
+import { TermsOfService } from "@/pages/TermsOfService"
 import { Account } from "@/pages/Account"
 import { useContact } from "@/store/contact"
 import { ResetPassword, VerifyEmail } from "@/pages/account/EmailLinks"
@@ -43,8 +44,10 @@ function ShopLoader() {
     const { currency } = useMoney();
     const load = useShop((s) => s.load);
     const loadCollections = useShop((s) => s.loadCollections);
+    const loadDiscounts = useShop((s) => s.loadDiscounts);
     useEffect(() => { void load(currency); }, [currency, load]);
     useEffect(() => { void loadCollections(); }, [loadCollections]);
+    useEffect(() => { void loadDiscounts(); }, [loadDiscounts]);
     const loadContact = useContact((c) => c.load);
     useEffect(() => { void loadContact(); }, [loadContact]);
     return null;
@@ -82,6 +85,7 @@ export default function App() {
                     <Route path="/pages/gift-card" element={<GiftCard />} />
                     <Route path="/pages/order-tracking" element={<OrderTracking />} />
                     <Route path="/pages/size-guide" element={<SizeGuidePage />} />
+                    <Route path="/pages/terms-of-service" element={<TermsOfService />} />
                     <Route path={`${ACCOUNT_PATH}/*`} element={<Account />} />
                     <Route path="/reset-password" element={<ResetPassword />} />
                     <Route path="/verify-email" element={<VerifyEmail />} />

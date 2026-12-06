@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom"
 import { COLOR_SWATCH, SIZES, colorOf, productsFor } from "@/data/catalog"
 import { CURRENCIES } from "@/lib/money"
 import { useMenu } from "@/lib/menu"
-import { useProducts, useSizes } from "@/store/shop"
+import { saleProducts } from "@/lib/discounts"
+import { useDiscounts, useProducts, useShop, useSizes } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
 import { GiftCardTile } from "@/components/GiftCardTile"
@@ -52,7 +53,11 @@ function CollectionPage({ handle }: { handle: string }) {
     const liveSizes = useSizes();
     // The sizes the backend lists, in order; the UK range stands in until it has answered.
     const sizeChoices = liveSizes.length ? [...liveSizes].sort((a, b) => Number(a) - Number(b)) : SIZES;
-    const base = useMemo(() => productsFor(catalog, handle), [catalog, handle]);
+    const discounts = useDiscounts();
+    const loadDiscounts = useShop((s) => s.loadDiscounts);
+    // The Sale page asks again, so a discount that was just revoked is gone from it.
+    useEffect(() => { if (handle === "sale") void loadDiscounts(); }, [handle, loadDiscounts]);
+    const base = useMemo(() => (handle === "sale" ? saleProducts(catalog, discounts) : productsFor(catalog, handle)), [catalog, discounts, handle]);
     const { priceOf, currency } = useMoney();
     const prices = base.map((p) => priceOf(p));
     const lo = Math.min(...prices, 0), hi = Math.max(...prices, 0);

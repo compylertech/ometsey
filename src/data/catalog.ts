@@ -124,6 +124,8 @@ export interface Product {
     sizes?: string[];
     /** The regular price, in `currency`, when the product is on sale. `price` is what is charged. */
     compareAt?: number;
+    /** Set when `price` already has a discount taken off; the code that discount is applied with. */
+    discountCode?: string;
     /** WooCommerce product-category slug. */
     category: string;
     tags: string[];

@@ -12,7 +12,8 @@ import type { CheckoutRequest, Quote } from "@/lib/storefront-types"
 import { useGiftCardOptions } from "@/lib/use-gift-cards"
 import { useCart } from "@/store/cart"
 import { useMoney } from "@/store/market"
-import { useProducts, useShopStatus } from "@/store/shop"
+import { findDiscount, withDiscount } from "@/lib/discounts"
+import { useDiscounts, useProducts, useShop, useShopStatus } from "@/store/shop"
 
 interface Address { address1: string; address2: string; city: string; region: string; postalCode: string; country: string }
 
@@ -78,10 +79,16 @@ export function Checkout() {
     const status = useShopStatus();
     const { fmt, currency } = useMoney();
 
+    const discounts = useDiscounts();
+    const loadDiscounts = useShop((s) => s.loadDiscounts);
+    // Ask again on arrival, so a discount that has since been revoked is not carried into the order.
+    useEffect(() => { void loadDiscounts(); }, [loadDiscounts]);
     const rows = useMemo(() => lines.flatMap((l) => {
         const product = products.find((p) => p.handle === l.handle);
-        return product ? [{ ...l, product }] : [];
-    }), [lines, products]);
+        return product ? [{ ...l, product: withDiscount(product, findDiscount(discounts, l.handle, l.discountCode)) }] : [];
+    }), [lines, products, discounts]);
+    // One code goes with the order: the discount the shop still has on for a piece in the bag.
+    const discountCode = rows.find((r) => r.product.discountCode)?.product.discountCode;
     // Products from the backend carry the currency they are priced in; the static fallback has none and can't be bought.
     const live = rows.length > 0 && rows.every((r) => r.product.currency);
     const cur = rows[0]?.product.currency ?? currency;
@@ -177,7 +184,7 @@ export function Checkout() {
         if (!ready) return;
         const ctl = new AbortController();
         const timer = window.setTimeout(() => {
-            fetchQuote({ items, country: form.shipping.country, email: EMAIL.test(email) ? email : undefined, currency: cur, giftCardCode: applied || undefined }, ctl.signal)
+            fetchQuote({ items, country: form.shipping.country, email: EMAIL.test(email) ? email : undefined, currency: cur, giftCardCode: applied || undefined, discountCode }, ctl.signal)
                 .then((q) => { if (ctl.signal.aborted) return; setQuote(q); setQuotedCode(applied); })
                 .catch((e) => {
                     if (ctl.signal.aborted || !applied) return;
@@ -189,7 +196,7 @@ export function Checkout() {
         return () => { ctl.abort(); window.clearTimeout(timer); };
         // `items` is covered by its serialised key.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ready, itemsKey, email, form.shipping.country, cur, applied]);
+    }, [ready, itemsKey, email, form.shipping.country, cur, applied, discountCode]);
 
     function applyCode() {
         if (!codeText) return;
@@ -224,6 +231,7 @@ export function Checkout() {
                 callbackUrl: `${window.location.origin}/order-status`,
                 currency: cur,
                 giftCardCode: applied || undefined,
+                discountCode,
                 marketingOptIn: news || undefined,
             };
             const result = await createCheckout(payload, await getToken());

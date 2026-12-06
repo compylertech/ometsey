@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
-import { Link, useParams } from "react-router-dom"
+import { Link, useParams, useSearchParams } from "react-router-dom"
 import { SIZES } from "@/data/catalog"
 import { fetchProductDetail } from "@/lib/api"
 import type { StorefrontProduct } from "@/lib/storefront-types"
-import { useProducts, useShopStatus } from "@/store/shop"
+import { findDiscount, withDiscount } from "@/lib/discounts"
+import { useDiscounts, useProducts, useShopStatus } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
 import { SizeGuideDialog } from "@/pages/SizeGuidePage"
@@ -16,7 +17,12 @@ export function Product() {
     const products = useProducts();
     const { fmtProduct, fmt, currency } = useMoney();
     const status = useShopStatus();
-    const product = products.find((p) => p.handle === handle);
+    const listed = products.find((p) => p.handle === handle);
+    // Arriving from the Sale page carries the discount's code; it only counts while that discount is on.
+    const [query] = useSearchParams();
+    const discounts = useDiscounts();
+    const discount = handle ? findDiscount(discounts, handle, query.get("discount")) : undefined;
+    const product = listed ? withDiscount(listed, discount) : undefined;
     const [size, setSize] = useState("");
     const [guideOpen, setGuideOpen] = useState(false);
     const [detail, setDetail] = useState<StorefrontProduct | null>(null);
@@ -73,7 +79,7 @@ export function Product() {
                         ))}
                     </div>
                     {lowNote && <p role="status" className="mt-3 text-[12px] uppercase tracking-[0.08em] text-[#b45309]">{lowNote}</p>}
-                    <button disabled={!size} onClick={() => add(product.handle, size)} className="btn-black mt-8 w-full disabled:opacity-40">
+                    <button disabled={!size} onClick={() => add(product.handle, size, product.discountCode)} className="btn-black mt-8 w-full disabled:opacity-40">
                         {size ? "Add to Bag" : "Select a size"}
                     </button>
                     <button onClick={() => toggle(product.handle)} className="mt-3 w-full border border-black/25 py-3 text-[12px] uppercase tracking-[0.15em]">

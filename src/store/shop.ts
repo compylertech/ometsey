@@ -1,8 +1,8 @@
 import { useMemo } from "react"
 import { create } from "zustand"
 import { BASE_PRODUCTS, type Product } from "@/data/catalog"
-import { fetchCollections, fetchProductGrid } from "@/lib/api"
-import type { GridItem, StorefrontCollection } from "@/lib/storefront-types"
+import { fetchCollections, fetchProductGrid, fetchSaleDiscounts } from "@/lib/api"
+import type { GridItem, SaleDiscount, StorefrontCollection } from "@/lib/storefront-types"
 
 /**
  * The storefront's catalog, read from the backend: live products as cards, priced in one currency.
@@ -18,6 +18,9 @@ interface ShopState {
     products: Product[];
     /** Collections with live products. null until loaded, or when the backend can't be reached. */
     collections: StorefrontCollection[] | null;
+    /** Discounts that are on now. Empty until loaded, and when the backend can't be reached. */
+    discounts: SaleDiscount[];
+    loadDiscounts: () => Promise<void>;
     loadCollections: () => Promise<void>;
     load: (currency: string) => Promise<void>;
 }
@@ -49,6 +52,10 @@ export const useShop = create<ShopState>()((set) => ({
     currency: null,
     products: [],
     collections: null,
+    discounts: [],
+    loadDiscounts: async () => {
+        try { set({ discounts: await fetchSaleDiscounts() }); } catch { /* prices stay as listed */ }
+    },
     loadCollections: async () => {
         try { set({ collections: await fetchCollections() }); } catch { /* the menu keeps its built-in list */ }
     },
@@ -71,6 +78,8 @@ export const useShop = create<ShopState>()((set) => ({
 }));
 
 /** The live catalog. Stays on the last good list while a new currency loads. */
+export const useDiscounts = () => useShop((s) => s.discounts);
+
 export function useProducts(): Product[] {
     return useShop((s) => s.products);
 }

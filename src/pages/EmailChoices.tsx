@@ -26,12 +26,12 @@ function EmailChoice({ title, ask, button, done, act }: { title: string; ask: st
 
     return (
         <PageShell title={title}>
-            <div aria-live="polite" className="mx-auto max-w-md py-10 text-center text-[14px] leading-7">
+            <div aria-live="polite" className="mx-auto flex max-w-md flex-col items-center gap-8 py-20 text-center text-[15px] leading-7">
                 {!token ? <p>This link is incomplete. Please open it from the email again.</p>
                     : state === "done" ? <p>{done}</p>
-                    : <><p>{ask}</p><OutlineButton type="button" onClick={() => void run()} disabled={state === "busy"}>{state === "busy" ? "One moment…" : button}</OutlineButton></>}
+                    : <><p className="text-[18px]">{ask}</p><OutlineButton type="button" onClick={() => void run()} disabled={state === "busy"}>{state === "busy" ? "One moment…" : button}</OutlineButton></>}
                 {error && <p role="alert" className="text-[13px] text-[#9b2c2c]">{error}</p>}
-                <Link to="/collections/all" className="label ulink mt-8 inline-block">Continue shopping</Link>
+                <Link to="/collections/all" className="label ulink inline-block">Continue shopping</Link>
             </div>
         </PageShell>
     );

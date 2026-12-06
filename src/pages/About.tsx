@@ -114,7 +114,7 @@ export function About() {
             <section className="bg-[#f1ebdf] px-5 py-16 lg:px-6 lg:py-24">
                 <div className="mx-auto grid max-w-5xl items-center gap-12 md:grid-cols-[280px_1fr] md:gap-20">
                     <figure className="m-0 flex flex-col items-center md:items-start">
-                        <img src="/images/about/founder.png" alt="Darkwaa Edna" className="w-60 md:w-full" />
+                        <img src="/images/about/portrait.jpg" alt="Darkwaa Edna" className="w-60 md:w-full" />
                         <figcaption className="mt-5 text-[13px] uppercase tracking-[0.08em]">Darkwaa Edna</figcaption>
                         <p className="m-0 mt-1 text-[12px] text-black/60">Founder / Creative Director</p>
                     </figure>

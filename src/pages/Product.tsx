@@ -6,6 +6,7 @@ import type { StorefrontProduct } from "@/lib/storefront-types"
 import { useProducts, useShopStatus } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
+import { SizeGuideDialog } from "@/pages/SizeGuidePage"
 import { useCart } from "@/store/cart"
 import { useWishlist } from "@/store/wishlist"
 
@@ -17,6 +18,7 @@ export function Product() {
     const status = useShopStatus();
     const product = products.find((p) => p.handle === handle);
     const [size, setSize] = useState("");
+    const [guideOpen, setGuideOpen] = useState(false);
     const [detail, setDetail] = useState<StorefrontProduct | null>(null);
     const [failed, setFailed] = useState(false);
     const add = useCart((s) => s.add);
@@ -59,7 +61,10 @@ export function Product() {
                         {product.compareAt && <s className="mr-3 text-black/40">{fmt(product.compareAt, product.currency)}</s>}{fmtProduct(product)}
                     </p>
                     <p className="mt-6 text-sm leading-6 text-black/70">{description}</p>
-                    <p className="label mb-3 mt-8">Size</p>
+                    <div className="mb-3 mt-8 flex items-baseline justify-between">
+                        <p className="label m-0">Size</p>
+                        <button type="button" onClick={() => setGuideOpen(true)} className="label ulink">Size guide</button>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                         {loadingSizes && <p className="py-3 text-xs text-black/50">Loading sizes…</p>}
                         {sizes.map(([s, available]) => (
@@ -74,7 +79,8 @@ export function Product() {
                     <button onClick={() => toggle(product.handle)} className="mt-3 w-full border border-black/25 py-3 text-[12px] uppercase tracking-[0.15em]">
                         {handles.includes(product.handle) ? "Saved to wishlist" : "Add to wishlist"}
                     </button>
-                    <p className="mt-4 text-xs text-black/60">Worldwide shipping. Made to order in Accra.</p>
+                    <p className="mt-4 text-xs text-black/60">Worldwide shipping.</p>
+                    {guideOpen && <SizeGuideDialog onClose={() => setGuideOpen(false)} />}
                 </div>
             </section>
             {related.length > 0 && (

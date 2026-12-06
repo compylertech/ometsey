@@ -57,6 +57,11 @@ export function Footer() {
 
             <section className="grid gap-12 border-t border-line px-5 py-12 md:grid-cols-2 lg:grid-cols-3 lg:px-6">
                 <div className="border-t border-line">
+                    {groups.filter((g) => g.heading === "Policies").map((g) => (
+                        <Fold key={g.heading} title={g.heading}>
+                            <ul>{g.links.map((l) => <li key={l.label}><Link to={l.to} className="label block py-1.5 text-black/70 hover:text-black">{l.label}</Link></li>)}</ul>
+                        </Fold>
+                    ))}
                     <Fold title="Shop by category">
                         <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
                             {menu.categories.map((c) => (
@@ -66,7 +71,7 @@ export function Footer() {
                             ))}
                         </ul>
                     </Fold>
-                    {groups.map((g) => (
+                    {groups.filter((g) => g.heading !== "Policies").map((g) => (
                         <Fold key={g.heading} title={g.heading}>
                             <ul>{g.links.map((l) => <li key={l.label}><Link to={l.to} className="label block py-1.5 text-black/70 hover:text-black">{l.label}</Link></li>)}</ul>
                         </Fold>

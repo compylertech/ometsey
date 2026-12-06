@@ -65,6 +65,12 @@ export const CATEGORIES: NavLink[] = [
 ];
 
 export const FOOTER_GROUPS: { heading: string; links: NavLink[] }[] = [
+    { heading: "Policies", links: [
+        { label: "Privacy Policy", to: "/pages/privacy-policy" },
+        { label: "Shipping & Delivery", to: "/pages/shipping-and-delivery" },
+        { label: "Returns & Exchanges", to: "/pages/returns-and-exchanges" },
+        { label: "Terms of Service", to: "/pages/terms-of-service" },
+    ] },
     { heading: "About Ometsey", links: [
         { label: "About Us", to: "/pages/about-us" },
         { label: "Partnerships & Collaborations", to: "/pages/partnerships" },

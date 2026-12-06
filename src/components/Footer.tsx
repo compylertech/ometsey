@@ -5,6 +5,7 @@ import { FOOTER_GROUPS } from "@/data/catalog"
 import { subscribeToNews } from "@/lib/api"
 import { useContact } from "@/store/contact"
 import { useMenu } from "@/lib/menu"
+import { HeartIcon } from "@/components/Icons"
 
 /** A footer list folded away until asked for, so the page does not end in a wall of links. */
 function Fold({ title, children }: { title: string; children: ReactNode }) {
@@ -96,9 +97,9 @@ export function Footer() {
                     {error && <p role="alert" className="mt-2 text-[12px] text-red-700">{error}</p>}
                 </div>
             </section>
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pb-8 text-[11px] text-black/50 lg:px-6">
+            <div className="flex flex-col items-center gap-2 px-5 pb-8 text-center text-[11px] text-black/50 sm:flex-row sm:justify-center sm:gap-6 lg:px-6">
                 <p className="m-0">© {new Date().getFullYear()} Ometsey</p>
-                <p className="m-0">Made with love by <a href="https://compyler.io" target="_blank" rel="noopener noreferrer" className="ulink text-black/70">Compyler</a></p>
+                <p className="m-0 flex items-center gap-1.5">Made with <HeartIcon className="text-brand" /> by <a href="https://compyler.io" target="_blank" rel="noopener noreferrer" className="ulink text-black/70">Compyler</a></p>
             </div>
         </footer>
     )

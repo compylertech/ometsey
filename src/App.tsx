@@ -17,6 +17,7 @@ import { BookAppointment } from "@/pages/BookAppointment"
 import { Gallery } from "@/pages/Gallery"
 import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
+import { Partnerships } from "@/pages/Partnerships"
 import { SizeGuidePage } from "@/pages/SizeGuidePage"
 import { Account } from "@/pages/Account"
 import { useContact } from "@/store/contact"
@@ -72,6 +73,7 @@ export default function App() {
                     <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
                     <Route path="/unsubscribe" element={<Unsubscribe />} />
                     <Route path="/pages/about-us" element={<About />} />
+                    <Route path="/pages/partnerships" element={<Partnerships />} />
                     <Route path="/pages/faq" element={<Faq />} />
                     <Route path="/pages/contact-us" element={<Contact />} />
                     <Route path="/pages/store-location" element={<StoreLocation />} />

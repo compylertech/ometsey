@@ -14,23 +14,28 @@ const WHO = [
 export function Partnerships() {
     return (
         <PageShell title="Partnerships & Collaborations">
-            <div className="mx-auto max-w-3xl space-y-5 text-[14px] leading-7 text-black/75">
-                <p>At Ometsey, we believe in the power of collaboration and the beauty of bringing creative perspectives together.</p>
-                <p>We are always open to connecting with individuals, creatives and organisations whose vision, craft and values align with ours. From models, influencers and photographers to artisans, stylists, designers and other creative professionals, we welcome opportunities to collaborate, exchange ideas and create meaningful experiences.</p>
-                <p>Whether through creative projects, brand features, artistic collaborations or strategic partnerships, we look forward to building relationships that inspire, create value and celebrate the art of thoughtful expression.</p>
-                <p>If you share our appreciation for creativity, individuality and timeless style, we would love to hear from you.</p>
+            <div className="mx-auto max-w-3xl text-center">
+                <p className="text-[18px] font-light leading-9">At Ometsey, we believe in the power of collaboration and the beauty of bringing creative perspectives together.</p>
+                <div className="mx-auto mt-8 space-y-5 text-[14px] leading-7 text-black/70">
+                    <p>We are always open to connecting with individuals, creatives and organisations whose vision, craft and values align with ours. From models, influencers and photographers to artisans, stylists, designers and other creative professionals, we welcome opportunities to collaborate, exchange ideas and create meaningful experiences.</p>
+                    <p>Whether through creative projects, brand features, artistic collaborations or strategic partnerships, we look forward to building relationships that inspire, create value and celebrate the art of thoughtful expression.</p>
+                    <p>If you share our appreciation for creativity, individuality and timeless style, we would love to hear from you.</p>
+                </div>
+            </div>
 
-                <h2 className="pt-6 text-[13px] font-normal uppercase tracking-[0.08em] text-black">Who can collaborate with us?</h2>
-                <dl className="m-0 space-y-6">
-                    {WHO.map((w) => (
-                        <div key={w.title}>
-                            <dt className="text-[13px] uppercase tracking-[0.08em] text-black">{w.title}</dt>
-                            <dd className="m-0 mt-1">{w.body}</dd>
-                        </div>
-                    ))}
-                </dl>
+            <h2 className="mb-10 mt-24 text-center text-[18px] font-normal uppercase">Who can collaborate with us?</h2>
+            <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {WHO.map((w) => (
+                    <div key={w.title} className="border border-line p-8">
+                        <h3 className="mb-4 text-[13px] font-normal uppercase tracking-[0.08em]">{w.title}</h3>
+                        <p className="m-0 text-[13px] leading-6 text-black/70">{w.body}</p>
+                    </div>
+                ))}
+            </div>
 
-                <p className="pt-6">Submit a Partnership enquiry via email <a href={`mailto:${EMAIL}`} className="ulink">{EMAIL}</a></p>
+            <div className="mx-auto mt-20 max-w-3xl border-t border-line pt-12 text-center text-[14px] leading-7">
+                <p className="m-0">Submit a Partnership enquiry via email</p>
+                <a href={`mailto:${EMAIL}`} className="label ulink mt-3 inline-block normal-case">{EMAIL}</a>
             </div>
         </PageShell>
     );

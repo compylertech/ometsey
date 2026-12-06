@@ -41,7 +41,7 @@ export function Footer() {
     const groups = FOOTER_GROUPS.map((g) => g.heading !== "Shopping" ? g : {
         ...g,
         links: [
-            ...g.links.filter((l) => l.to === "/collections/all" || l.to === "/collections/new-in"),
+            ...g.links.filter((l) => l.to === "/collections/all" || l.to === "/collections/new-in" || l.to === "/collections/sale"),
             ...menu.collections,
             ...g.links.filter((l) => !l.to.startsWith("/collections/")),
         ],

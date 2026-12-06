@@ -31,6 +31,7 @@ export const NAV: NavItem[] = [
     { label: "Home", to: "/" },
     { label: "Shop", to: "/collections/all" },
     { label: "New In", to: "/collections/new-in" },
+    { label: "Sale", to: "/collections/sale" },
     {
         label: "Collections", to: "/collections/all",
         links: collectionLinks,
@@ -84,6 +85,7 @@ export const FOOTER_GROUPS: { heading: string; links: NavLink[] }[] = [
     { heading: "Shopping", links: [
         { label: "Shop Now", to: "/collections/all" },
         { label: "New In", to: "/collections/new-in" },
+        { label: "Sale", to: "/collections/sale" },
         ...collectionLinks,
         { label: "Track Your Order", to: "/pages/order-tracking" },
         { label: "Size Guide", to: "/pages/size-guide" },
@@ -228,7 +230,7 @@ export const BASE_PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => ({
 }));
 
 export const COLLECTION_TITLES: Record<string, string> = {
-    all: "Shop", "new-in": "New In",
+    all: "Shop", "new-in": "New In", sale: "Sale",
     "refined-basics": "Refined Basics", "capsule-collection": "2024 Capsule Collection",
     siso: "SiSo – 2023 Holiday Edit", "2023-capsule-collection": "2023 Capsule Collection",
     "modern-retro-2": "Modern Retro II", "refined-basics-ii": "Refined Basics II",
@@ -241,6 +243,8 @@ export const COLLECTION_TITLES: Record<string, string> = {
 
 export function productsFor(products: Product[], handle: string): Product[] {
     if (handle === "all") return products;
+    // The Sale page is every piece currently priced below its earlier price.
+    if (handle === "sale") return products.filter((p) => p.compareAt != null && p.compareAt > p.price);
     return products.filter((p) => p.collections.includes(handle) || p.category === handle || p.tags.includes(handle));
 }
 

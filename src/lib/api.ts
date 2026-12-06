@@ -60,6 +60,11 @@ export function fetchOrderStatus(reference: string, signal?: AbortSignal): Promi
     return request<OrderStatusResponse>(`/orders/${encodeURIComponent(reference)}`, signal);
 }
 
+/** Where a guest's order is. Needs the order number and the email it was placed with; a wrong pair reads as "not found". */
+export function trackOrder(orderNumber: string, email: string, signal?: AbortSignal): Promise<OrderStatusResponse> {
+    return request<OrderStatusResponse>("/orders/track", signal, { orderNumber: orderNumber.trim(), email: email.trim() });
+}
+
 // Gift cards. The code is money: it only ever travels in a request body, never in a URL, a log or storage.
 
 export interface GiftCardPurchase {

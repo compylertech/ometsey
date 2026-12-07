@@ -128,6 +128,8 @@ export interface CheckoutRequest {
     giftCardCode?: string;
     /** The buyer ticked "email me news". */
     marketingOptIn?: boolean;
+    /** The buyer chose to collect from the shop. */
+    pickup?: boolean;
 }
 
 /** A discount that is on: a code, the piece it applies to and what it takes off. */
@@ -149,6 +151,32 @@ export interface QuoteRequest {
     discountCode?: string;
     currency?: string;
     giftCardCode?: string;
+    /** The city and region of the address: the shop's shipping zones can tell "Within Accra" from "Outside Accra". */
+    city?: string;
+    region?: string;
+    /** The buyer chose to collect from the shop. */
+    pickup?: boolean;
+}
+
+/** One shipping rate the shop has set up. */
+export interface ShippingZone {
+    name: string;
+    /** ISO country codes, or "*" for the rest of the world. Empty for a pick-up zone. */
+    countries: string[];
+    /** Words looked for in the address's city and region; empty means all of the countries. */
+    areas: string[];
+    rate: number;
+    /** The currency `rate` is written in. */
+    currency: string;
+    pickup: boolean;
+    active: boolean;
+    note?: string | null;
+}
+
+export interface ShippingRates {
+    /** Active zones, in the order they are tried. */
+    zones: ShippingZone[];
+    pickupAvailable: boolean;
 }
 
 export interface Quote {
@@ -157,6 +185,10 @@ export interface Quote {
     /** Zero when no discount code was sent, or it didn't match anything in the basket. */
     discountTotal: number;
     shippingTotal: number;
+    /** The shop's shipping zone that set the charge, such as "Within Accra". Null when none did. */
+    shippingZone?: string | null;
+    /** True when the buyer is collecting from the shop. */
+    pickup?: boolean;
     taxTotal: number;
     grandTotal: number;
     /** Set when the discount is the new subscriber's first-order one. */

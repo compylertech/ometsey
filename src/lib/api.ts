@@ -1,5 +1,5 @@
 import { API_BASE_URL, TENANT_ID } from "@/config";
-import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, SaleDiscount, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
+import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, SaleDiscount, ShippingRates, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
 /** A refusal from the server, keeping its code: some cases need their own screen. */
 export class ApiError extends Error {
@@ -43,6 +43,11 @@ export function fetchProductDetail(slug: string, currency: string, signal?: Abor
 /** The collections that have at least one live product, in display order. */
 export function fetchCollections(signal?: AbortSignal): Promise<StorefrontCollection[]> {
     return request<StorefrontCollection[]>("/collections", signal);
+}
+
+/** What the shop charges for shipping, set from its admin. Empty zones when it has not set any up. */
+export function fetchShippingRates(signal?: AbortSignal): Promise<ShippingRates> {
+    return request<ShippingRates>("/shipping-rates", signal);
 }
 
 /** What the basket costs, shipping and discount included. Creates nothing, so the totals can never disagree with the charge. */

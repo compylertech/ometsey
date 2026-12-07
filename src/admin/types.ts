@@ -45,6 +45,10 @@ export interface AdminOrder {
     shipToRegion: string | null;
     shipToPostalCode: string | null;
     shipToCountry: string | null;
+    /** "PICKUP" when the buyer collects from the shop, else "DELIVERY". Absent on orders placed before this was recorded. */
+    deliveryMethod?: "PICKUP" | "DELIVERY" | null;
+    /** The shipping zone that set the charge, such as "Within Accra". */
+    shippingZone?: string | null;
     notes: string | null;
     items: AdminOrderItem[];
     /*

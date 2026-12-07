@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react"
 import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Field, PageShell } from "@/components/Form"
-import { createCheckout, fetchProductDetail, fetchQuote } from "@/lib/api"
+import { ApiError, createCheckout, fetchProductDetail, fetchQuote } from "@/lib/api"
+import { useShippingRates } from "@/lib/shipping"
 import { listAddresses } from "@/lib/customer-api"
 import type { SavedAddress } from "@/lib/customer-api"
 import { useCustomer } from "@/store/customer"
@@ -140,6 +141,13 @@ export function Checkout() {
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [quote, setQuote] = useState<Quote | null>(null);
+    // How the order reaches the buyer. Collecting from the shop is only offered when the shop has set it up.
+    const rates = useShippingRates();
+    const [collect, setCollect] = useState(false);
+    const pickupZone = rates?.zones.find((z) => z.pickup);
+    const collecting = collect && !!pickupZone;
+    // Set when the shop cannot deliver to the address entered: the buyer is told instead of shown a stale total.
+    const [shipError, setShipError] = useState<string | null>(null);
     // The gift card: what is typed, and what has been applied. Only an applied code is ever sent, so typing
     // never counts as a wrong attempt. It lives in memory only.
     const [codeText, setCodeText] = useState("");
@@ -184,10 +192,16 @@ export function Checkout() {
         if (!ready) return;
         const ctl = new AbortController();
         const timer = window.setTimeout(() => {
-            fetchQuote({ items, country: form.shipping.country, email: EMAIL.test(email) ? email : undefined, currency: cur, giftCardCode: applied || undefined, discountCode }, ctl.signal)
-                .then((q) => { if (ctl.signal.aborted) return; setQuote(q); setQuotedCode(applied); })
+            fetchQuote({
+                items, country: form.shipping.country, city: form.shipping.city.trim() || undefined, region: form.shipping.region.trim() || undefined,
+                pickup: collecting || undefined, email: EMAIL.test(email) ? email : undefined, currency: cur, giftCardCode: applied || undefined, discountCode,
+            }, ctl.signal)
+                .then((q) => { if (ctl.signal.aborted) return; setQuote(q); setQuotedCode(applied); setShipError(null); })
                 .catch((e) => {
-                    if (ctl.signal.aborted || !applied) return;
+                    if (ctl.signal.aborted) return;
+                    // The shop does not deliver there (or does not offer collection): say so, and show no total.
+                    if (e instanceof ApiError && (e.code === "SHIPPING_UNAVAILABLE" || e.code === "PICKUP_UNAVAILABLE")) { setQuote(null); setShipError(e.message); return; }
+                    if (!applied) return;
                     // The card was refused: take it off, which asks for the totals again without it.
                     setCodeError(cardError(e) ?? (e as Error).message);
                     setApplied("");
@@ -196,7 +210,7 @@ export function Checkout() {
         return () => { ctl.abort(); window.clearTimeout(timer); };
         // `items` is covered by its serialised key.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [ready, itemsKey, email, form.shipping.country, cur, applied, discountCode]);
+    }, [ready, itemsKey, email, form.shipping.country, form.shipping.city, form.shipping.region, collecting, cur, applied, discountCode]);
 
     function applyCode() {
         if (!codeText) return;
@@ -232,6 +246,7 @@ export function Checkout() {
                 currency: cur,
                 giftCardCode: applied || undefined,
                 discountCode,
+                pickup: collecting || undefined,
                 marketingOptIn: news || undefined,
             };
             const result = await createCheckout(payload, await getToken());
@@ -292,6 +307,14 @@ export function Checkout() {
 
                     <section>
                         <h2 className="label mb-4">Delivery</h2>
+                        {pickupZone && (
+                            <fieldset className="mb-5 space-y-2 border-0 p-0 text-[13px]">
+                                <legend className="sr-only">How would you like to receive your order?</legend>
+                                <label className="flex items-center gap-3"><input type="radio" name="method" checked={!collecting} onChange={() => setCollect(false)} />Deliver to me</label>
+                                <label className="flex items-center gap-3"><input type="radio" name="method" checked={collecting} onChange={() => setCollect(true)} />Collect from the store{pickupZone.rate === 0 ? " (free)" : ""}</label>
+                                {collecting && <p className="m-0 pl-7 text-[12px] leading-5 text-black/60">{pickupZone.note || "We will let you know when your order is ready to collect."} We still need your details below for the order.</p>}
+                            </fieldset>
+                        )}
                         {saved.length > 0 && (
                             <label className="mb-4 block text-[13px]">
                                 <span className="mb-1 block">Deliver to one of your saved addresses</span>
@@ -345,7 +368,7 @@ export function Checkout() {
                     <dl className="mt-5 space-y-2 text-[13px]">
                         <div className="flex justify-between"><dt>Subtotal</dt><dd>{fmt(shown ? quote.subtotal : subtotal, cur)}</dd></div>
                         {shown && quote.discountTotal > 0 && <div className="flex justify-between"><dt>{quote.welcomeDiscountPercent ? `Welcome discount (${quote.welcomeDiscountPercent}%)` : "Discount"}</dt><dd>−{fmt(quote.discountTotal, cur)}</dd></div>}
-                        <div className="flex justify-between"><dt>Shipping</dt><dd>{shown ? (quote.shippingTotal === 0 ? "Free" : fmt(quote.shippingTotal, cur)) : "—"}</dd></div>
+                        <div className="flex justify-between gap-4"><dt>{shown && quote.shippingZone ? `Shipping · ${quote.shippingZone}` : "Shipping"}</dt><dd>{shown ? (quote.shippingTotal === 0 ? "Free" : fmt(quote.shippingTotal, cur)) : "—"}</dd></div>
                         {shown && quote.taxTotal > 0 && <div className="flex justify-between"><dt>Tax</dt><dd>{fmt(quote.taxTotal, cur)}</dd></div>}
                         <div className="label flex justify-between border-t border-line pt-4 text-[13px]"><dt>Total</dt><dd>{shown ? fmt(quote.grandTotal, cur) : "—"}</dd></div>
                         {card && <>
@@ -375,6 +398,7 @@ export function Checkout() {
                         <p className="mt-3 text-[11.5px] leading-5 text-black/60">You will be charged {fmt(quote.settlementAmount, quote.settlementCurrency)} at the current exchange rate.</p>
                     )}
                     {!live && <p className="mt-4 text-[12px] leading-5 text-black/60">Checkout is unavailable right now. Please try again shortly.</p>}
+                    {shipError && <p role="alert" className="mt-4 text-[12px] text-red-700">{shipError}</p>}
                     {skuError && <p role="alert" className="mt-4 text-[12px] text-red-700">{skuError}</p>}
                     {submitError && <p role="alert" className="mt-4 text-[12px] text-red-700">{submitError}</p>}
                     <button disabled={submitting || !ready || !shown || checkingCard} className="btn-black mt-6 w-full disabled:opacity-40">{submitting ? (nothingToPay ? "Placing your order…" : "Redirecting to payment…") : nothingToPay ? "Place order" : "Pay now"}</button>

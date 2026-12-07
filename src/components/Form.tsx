@@ -16,10 +16,10 @@ export function OutlineButton({ children, ...rest }: { children: ReactNode } & R
 }
 
 /** Page title block shared by the content pages: small uppercase title, top left. */
-export function PageShell({ title, children }: { title: string; children: ReactNode }) {
+export function PageShell({ title, children, centered }: { title: string; children: ReactNode; centered?: boolean }) {
     return (
         <section className="px-5 pb-20 pt-6 lg:px-6">
-            <h1 className="text-[18px] font-normal uppercase">{title}</h1>
+            <h1 className={`text-[18px] font-normal uppercase${centered ? " text-center" : ""}`}>{title}</h1>
             <div className="mt-12">{children}</div>
         </section>
     );

@@ -1,4 +1,5 @@
 // local imports
+import type { ShippingZone } from "@/lib/storefront-types";
 import type {
     AdminDiscountLink,
     AdminOrder,
@@ -247,6 +248,16 @@ export function fetchExchangeRates(token: string, includeHistory = false): Promi
 
 export function setExchangeRate(token: string, payload: SetExchangeRateRequest): Promise<ExchangeRate> {
     return request<ExchangeRate>(`${DISCOUNT_BASE}/exchange-rates`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+/** The shop's shipping zones as saved, in the order they are tried. */
+export function fetchShippingZones(token: string): Promise<ShippingZone[]> {
+    return request<ShippingZone[]>(`${DISCOUNT_BASE}/shipping-zones`, { method: "GET" }, token);
+}
+
+/** Replaces every zone; one left out is removed. */
+export function saveShippingZones(token: string, zones: ShippingZone[]): Promise<ShippingZone[]> {
+    return request<ShippingZone[]>(`${DISCOUNT_BASE}/shipping-zones`, { method: "PUT", body: JSON.stringify({ zones }) }, token);
 }
 
 export function createProduct(token: string, payload: CreateProductRequest): Promise<AdminProductSummary> {

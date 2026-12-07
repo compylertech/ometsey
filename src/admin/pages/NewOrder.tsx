@@ -83,12 +83,12 @@ export function NewOrder({ onClose, onCreated }: { onClose: () => void; onCreate
         if (!itemsComplete || !countryOk) return;
         let live = true;
         const timer = setTimeout(() => {
-            fetchQuote({ items, country: country.toUpperCase(), ...(emailOk ? { email: email.trim() } : {}), ...(discountCode.trim() ? { discountCode: discountCode.trim() } : {}) })
+            fetchQuote({ items, country: country.toUpperCase(), ...(city.trim() ? { city: city.trim() } : {}), ...(region.trim() ? { region: region.trim() } : {}), ...(emailOk ? { email: email.trim() } : {}), ...(discountCode.trim() ? { discountCode: discountCode.trim() } : {}) })
                 .then((q) => { if (live) setQuote(q); })
                 .catch((err) => { if (live) setQuoteError(err instanceof Error ? err.message : "Couldn’t price this basket."); });
         }, 500);
         return () => { live = false; clearTimeout(timer); };
-    }, [items, itemsComplete, country, countryOk, email, emailOk, discountCode]);
+    }, [items, itemsComplete, country, countryOk, city, region, email, emailOk, discountCode]);
 
     const valid = first.trim() && last.trim() && emailOk && addr1.trim() && city.trim() && region.trim() && postal.trim() && countryOk && itemsComplete;
 

@@ -67,7 +67,8 @@ function OrderDetail({ order }: { order: AdminOrder }) {
                 <p className="m-0 text-black/60">{[order.customerEmail, order.customerPhone].filter(Boolean).join(" · ")}</p>
             </section>
             <section>
-                <p className="m-0 mb-1 text-[11px] uppercase tracking-[0.08em] text-black/50">Ship to</p>
+                <p className="m-0 mb-1 text-[11px] uppercase tracking-[0.08em] text-black/50">{order.deliveryMethod === "PICKUP" ? "Collect from the shop" : "Ship to"}</p>
+                {order.deliveryMethod === "PICKUP" && <p className="m-0 mb-1 font-semibold">The buyer is collecting this order. Nothing to post.</p>}
                 {ship.length ? ship.map((l, i) => <p key={i} className={`m-0 ${i ? "text-black/60" : ""}`}>{l}</p>) : <p className="m-0 text-black/60">—</p>}
             </section>
             <section>
@@ -84,7 +85,7 @@ function OrderDetail({ order }: { order: AdminOrder }) {
                 <div className="mt-3 space-y-1">
                     <div className="flex justify-between"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
                     {(order.discountTotal ?? 0) > 0 && <div className="flex justify-between"><span>Discount</span><span>−{money(order.discountTotal ?? 0)}</span></div>}
-                    <div className="flex justify-between"><span>Shipping</span><span>{order.shippingWaived ? "Complimentary" : money(order.shippingTotal)}</span></div>
+                    <div className="flex justify-between"><span>Shipping{order.shippingZone ? ` · ${order.shippingZone}` : ""}</span><span>{order.shippingWaived ? "Complimentary" : money(order.shippingTotal)}</span></div>
                     <div className="flex justify-between border-t border-[var(--a-border-soft)] pt-2 font-medium"><span>Total</span><span>{money(order.grandTotal)}</span></div>
                     {!!order.giftCardAmount && <div className="flex justify-between"><span>Gift card{order.giftCardLast4 ? ` ending ${order.giftCardLast4}` : ""}</span><span>−{money(order.giftCardAmount)}</span></div>}
                     {order.paid && !!order.settlementAmount && order.settlementCurrency && (

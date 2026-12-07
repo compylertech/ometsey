@@ -4,6 +4,8 @@ import { SIZES } from "@/data/catalog"
 import { fetchProductDetail } from "@/lib/api"
 import type { StorefrontProduct } from "@/lib/storefront-types"
 import { findDiscount, withDiscount } from "@/lib/discounts"
+import { cdnUrl, productMeta } from "@/lib/seo-core.js"
+import { SITE_URL, useSeo } from "@/lib/seo"
 import { useDiscounts, useProducts, useShopStatus } from "@/store/shop"
 import { useMoney } from "@/store/market"
 import { ProductCard } from "@/components/ProductCard"
@@ -40,6 +42,17 @@ export function Product() {
         return () => ctl.abort();
     }, [handle, live, currency]);
 
+    // Search engines and link previews are told about this piece at its regular price, whatever discount a link carries.
+    useSeo(listed ? productMeta(SITE_URL, {
+        slug: listed.handle,
+        name: listed.title,
+        description: detail?.shortDescription || detail?.description || listed.description,
+        images: [...new Set([...(detail?.imageIds ?? []), ...listed.images])],
+        price: listed.price,
+        currency: listed.currency,
+        available: detail ? detail.variants.some((v) => v.available) : undefined,
+    }) : null);
+
     if (!product && (status === "idle" || status === "loading")) return <p className="py-32 text-center text-black/50">Loading…</p>;
     if (!product) return <p className="py-32 text-center">Product not found. <Link to="/collections/all" className="underline">Shop all</Link></p>;
     const images = [...new Set(detail?.imageIds?.length ? detail.imageIds : detail?.primaryImageId ? [detail.primaryImageId] : product.images)];
@@ -57,8 +70,8 @@ export function Product() {
         <>
             <section className="mx-auto grid gap-10 px-5 py-10 lg:grid-cols-[1.4fr_1fr] lg:px-10">
                 <div className="grid grid-cols-2 gap-3">
-                    {images.map((src) => (
-                        <img key={src} src={src} alt={product.title} className="aspect-[5/7] w-full object-cover" />
+                    {images.map((src, n) => (
+                        <img key={src} src={cdnUrl(src, 1400)} alt={n === 0 ? product.title : `${product.title}, view ${n + 1}`} loading={n === 0 ? "eager" : "lazy"} decoding="async" className="aspect-[5/7] w-full object-cover" />
                     ))}
                 </div>
                 <div className="lg:sticky lg:top-28 lg:self-start">

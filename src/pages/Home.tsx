@@ -12,8 +12,9 @@ function Hero() {
     }, []);
     return (
         <section className="relative h-[calc(100vh-45px)] min-h-[560px] overflow-hidden bg-black">
+            <h1 className="sr-only">Ometsey: contemporary womenswear from Ghana</h1>
             {HERO_SLIDES.map((src, n) => (
-                <img key={src} src={src} alt="" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${n === i ? "opacity-100" : "opacity-0"}`} />
+                <img key={src} src={src} alt={n === 0 ? "Ometsey womenswear campaign" : ""} aria-hidden={n === 0 ? undefined : true} fetchPriority={n === 0 ? "high" : undefined} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${n === i ? "opacity-100" : "opacity-0"}`} />
             ))}
             <div className="absolute inset-0 bg-black/20" />
             <div className="absolute inset-x-0 bottom-0 pb-12 text-center text-white">

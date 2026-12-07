@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { create } from "zustand"
 import { BASE_PRODUCTS, type Product } from "@/data/catalog"
+import { cdnUrl } from "@/lib/seo-core.js"
 import { fetchCollections, fetchProductGrid, fetchSaleDiscounts } from "@/lib/api"
 import type { GridItem, SaleDiscount, StorefrontCollection } from "@/lib/storefront-types"
 
@@ -39,7 +40,7 @@ export function toProduct(item: GridItem): Product {
         collections: slugs,
         // "New" is the tag behind the New In page, whose handle the menu already uses.
         tags: tags.includes("new") ? [...tags, "new-in"] : tags,
-        images: item.primaryImage ? [item.primaryImage] : [],
+        images: item.primaryImage ? [cdnUrl(item.primaryImage, 900)] : [],
         sizes: item.sizes,
         description: "",
     };

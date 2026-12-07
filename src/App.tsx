@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { Suspense, lazy, useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router-dom"
 import { Header } from "@/components/Header"
 import { Footer } from "@/components/Footer"
@@ -18,6 +18,7 @@ import { Gallery } from "@/pages/Gallery"
 import { GiftCard } from "@/pages/GiftCard"
 import { OrderTracking } from "@/pages/OrderTracking"
 import { Partnerships } from "@/pages/Partnerships"
+import { RouteSeo } from "@/components/RouteSeo"
 import { SizeGuidePage } from "@/pages/SizeGuidePage"
 import { TermsOfService } from "@/pages/TermsOfService"
 import { PrivacyPolicy } from "@/pages/PrivacyPolicy"
@@ -32,7 +33,8 @@ import { Cart } from "@/pages/Cart"
 import { Checkout } from "@/pages/Checkout"
 import { OrderStatus } from "@/pages/OrderStatus"
 import { ConfirmSubscription, Unsubscribe } from "@/pages/EmailChoices"
-import AdminApp from "@/admin/AdminApp"
+// The admin is only for staff, so shoppers never download it.
+const AdminApp = lazy(() => import("@/admin/AdminApp"))
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -62,10 +64,11 @@ export default function App() {
     // The account page is a full-screen split layout with its own way back, like the reference.
     const { pathname } = useLocation();
     const bare = pathname === "/reset-password" || pathname === "/verify-email" || pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`) || pathname.startsWith("/admin");
-    if (pathname.startsWith("/admin")) return <Routes><Route path="/admin/*" element={<AdminApp />} /></Routes>;
+    if (pathname.startsWith("/admin")) return <Suspense fallback={<p className="py-32 text-center text-black/50">Loading…</p>}><Routes><Route path="/admin/*" element={<AdminApp />} /></Routes></Suspense>;
     return (
         <>
             <ScrollToTop />
+            <RouteSeo />
             <ShopLoader />
             {!bare && <Header />}
             <main>

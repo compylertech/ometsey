@@ -66,8 +66,11 @@ const page = (html, head) => {
     return `${html.slice(0, start)}<!-- seo -->\n    ${head}\n    ${html.slice(end + END.length)}`;
 };
 
+// Each page is saved as <route>.html, not <route>/index.html: the host serves /products/x straight from x.html, while a
+// folder's index.html makes it redirect /products/x to /products/x/, and link previews (WhatsApp) give up on that redirect.
 const write = async (route, html) => {
-    const file = route === "/" ? path.join(dist, "index.html") : path.join(dist, ...route.split("/").filter(Boolean), "index.html");
+    const parts = route.split("/").filter(Boolean);
+    const file = route === "/" ? path.join(dist, "index.html") : path.join(dist, ...parts.slice(0, -1), `${parts.at(-1)}.html`);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(file, html);
 };

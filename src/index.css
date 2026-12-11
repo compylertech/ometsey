@@ -90,3 +90,26 @@
 .acct .btn-solid:disabled, .acct .btn-line:disabled { opacity: .45; cursor: not-allowed; }
 .acct .field { width: 100%; min-height: 48px; border: 1px solid var(--om-border-strong); background: var(--om-surface); padding: 0 14px; font-size: 14px; color: var(--om-ink); }
 .acct .field:focus { border-color: var(--om-navy); }
+
+/* ---- The gift card (components/GiftCard3D) ---- */
+.gc-stage { display: flex; align-items: center; justify-content: center; aspect-ratio: 5 / 4; padding: 6%; perspective: 1200px; background-color: #eae0d4; overflow: hidden; touch-action: pan-y; }
+.gc-position { width: 100%; max-width: 460px; aspect-ratio: 699 / 435; animation: gc-arrive 1.2s cubic-bezier(.2, .7, .2, 1) both; }
+.gc-card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx, 8deg)) rotateY(var(--ry, -12deg)); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.gc-card.is-flipped { transform: rotateX(var(--rx, 0deg)) rotateY(calc(180deg + var(--ry, 0deg))); }
+.gc-face { position: absolute; inset: 0; overflow: hidden; border-radius: 4.2% / 6.8%; background: linear-gradient(135deg, #43200f 0%, #3e1c11 45%, #34170d 100%); color: #ead8c0; container-type: inline-size; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 1px 1px rgba(255, 226, 190, .22), 0 2px 3px rgba(60, 30, 15, .35), 0 24px 40px -14px rgba(60, 30, 15, .45); font-family: "Cormorant Garamond", Georgia, serif; }
+.gc-back { transform: rotateY(180deg); display: flex; flex-direction: column; padding: 7% 8% 6%; }
+.gc-gold { position: absolute; pointer-events: none; user-select: none; }
+.gc-gold-top { left: 0; top: 0; width: 34.33%; height: 47.13%; }
+.gc-gold-bottom { right: 0; bottom: 0; width: 31.47%; height: 45.98%; }
+.gc-gold-faint { opacity: .22; }
+.gc-brand, .gc-title, .gc-worth { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+.gc-brand { top: 21.5%; padding-left: .55em; font-size: 4.5cqw; font-weight: 500; letter-spacing: .55em; line-height: 1.2; text-transform: uppercase; }
+.gc-title { top: 40%; font-size: 11.6cqw; font-weight: 500; line-height: .9; letter-spacing: .02em; text-transform: uppercase; }
+.gc-worth { bottom: 11%; font-size: 5.4cqw; font-weight: 500; letter-spacing: .08em; font-variant-numeric: lining-nums; }
+.gc-small { font-family: var(--font-sans); font-size: 2.6cqw; letter-spacing: .2em; text-transform: uppercase; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-amount { margin-top: 2%; font-size: 9cqw; font-weight: 500; line-height: 1.1; font-variant-numeric: lining-nums; }
+.gc-note { position: relative; margin: 3% 0 0; font-size: 4.2cqw; font-style: italic; line-height: 1.45; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.gc-foot { position: relative; display: flex; justify-content: space-between; gap: 4cqw; margin-top: auto; font-family: var(--font-sans); font-size: 2.4cqw; letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+.gc-shine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent calc(var(--shine, 38%) - 22%), rgba(255, 236, 200, .16) var(--shine, 38%), transparent calc(var(--shine, 38%) + 22%)); }
+@keyframes gc-arrive { from { opacity: 0; transform: translateY(28px) rotate(3deg); } to { opacity: 1; transform: translateY(0) rotate(-4deg); } }
+@media (prefers-reduced-motion: reduce) { .gc-position { animation: none; transform: rotate(-4deg); } .gc-card { transition: none; } }

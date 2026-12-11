@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { GiftCardPreview } from "@/components/GiftCardPreview"
+import { GiftCard3D } from "@/components/GiftCard3D"
 import { Area, Field, OutlineButton, PageShell } from "@/components/Form"
 import { ApiError, buyGiftCard, fetchGiftCardBalance, fetchGiftCardPurchase, sendContactMessage } from "@/lib/api"
 import type { GiftCardBalance, GiftCardOptions, GiftCardPurchaseStarted, GiftCardPurchaseStatus } from "@/lib/api"
@@ -13,6 +13,14 @@ import { useCustomer } from "@/store/customer"
 import { useMoney } from "@/store/market"
 
 const asCard = (c: string): CardCurrency => (c === "USD" ? "USD" : "GHS");
+
+/** What is written on the card as the buyer fills the form in. */
+const words = (form: HTMLFormElement, name: string, sender: string) => {
+    const f = new FormData(form);
+    const get = (k: string) => String(f.get(k) ?? "").trim();
+    return { recipient: get(name), sender: get(sender), message: get("message") };
+};
+const NOTHING_WRITTEN = { recipient: "", sender: "", message: "" };
 
 /** Today and the last day delivery can be set for, as the date picker wants them. Accra keeps no offset from UTC. */
 function deliveryRange(months: number) {
@@ -38,6 +46,7 @@ function PurchaseForm({ options }: { options: GiftCardOptions }) {
     const [closed, setClosed] = useState(false);
     // Paystack charges in another currency: the buyer is told what before being sent there.
     const [confirm, setConfirm] = useState<GiftCardPurchaseStarted | null>(null);
+    const [written, setWritten] = useState(NOTHING_WRITTEN);
     const range = deliveryRange(options.maxScheduleMonths);
     const limits = options.currencies.find((c) => asCard(c.currency) === cur)!;
 
@@ -72,9 +81,12 @@ function PurchaseForm({ options }: { options: GiftCardOptions }) {
         return <p role="status" className="m-0 text-[14px] leading-7">Gift cards are not on sale online just yet. Write to us at <a href={`mailto:${shopEmail}`} className="ulink">{shopEmail}</a> and we will help.</p>;
     }
     return (
-        <div className="grid items-start gap-10 md:grid-cols-[1fr_320px]">
+        <div className="grid items-start gap-10 md:grid-cols-2 lg:gap-16">
+            <div className="md:sticky md:top-28">
+                <GiftCard3D amount={Number(amount)} currency={cur} {...written} sender={written.sender || customer?.firstName || ""} />
+            </div>
             {/* Any change makes the quoted charge stale, so the confirm step is dropped. */}
-            <form className="space-y-6" onSubmit={submit} onChange={() => setConfirm(null)}>
+            <form className="space-y-6" onSubmit={submit} onChange={(e) => { setConfirm(null); setWritten(words(e.currentTarget, "recipientName", "firstName")); }}>
                 <div className="grid grid-cols-[1fr_auto] items-end gap-4">
                     <Field label="Amount" placeholder="" name="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} required />
                     <select aria-label="Currency" value={cur} onChange={(e) => setChosen(asCard(e.target.value))} className="border-0 border-b border-black/30 bg-transparent py-3 text-[13px] outline-none focus:border-black">
@@ -113,10 +125,6 @@ function PurchaseForm({ options }: { options: GiftCardOptions }) {
                 )}
                 <div aria-live="polite" className="text-center text-[12px]">{error && <p role="alert" className="m-0 text-[#9b2c2c]">{error}</p>}</div>
             </form>
-            <figure className="m-0">
-                <GiftCardPreview amount={Number(amount)} currency={cur} />
-                <figcaption className="mt-3 text-center text-[12px] text-black/60">What they will receive</figcaption>
-            </figure>
         </div>
     );
 }
@@ -213,6 +221,7 @@ function RequestForm() {
     const [amount, setAmount] = useState("");
     const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
     const [error, setError] = useState<string | null>(null);
+    const [written, setWritten] = useState(NOTHING_WRITTEN);
     const cur = asCard(currency);
 
     async function submit(e: FormEvent<HTMLFormElement>) {
@@ -234,15 +243,18 @@ function RequestForm() {
                     get("message") ? `Message to the recipient: ${get("message")}` : "",
                 ].filter(Boolean).join("\n"),
             });
-            form.reset(); setAmount(""); setState("sent");
+            form.reset(); setAmount(""); setWritten(NOTHING_WRITTEN); setState("sent");
         } catch (err) {
             setError((err as Error).message); setState("idle");
         }
     }
 
     return (
-        <div className="grid items-start gap-10 md:grid-cols-[1fr_320px]">
-            <form className="space-y-6" onSubmit={submit}>
+        <div className="grid items-start gap-10 md:grid-cols-2 lg:gap-16">
+            <div className="md:sticky md:top-28">
+                <GiftCard3D amount={Number(amount)} currency={cur} {...written} />
+            </div>
+            <form className="space-y-6" onSubmit={submit} onChange={(e) => setWritten(words(e.currentTarget, "toName", "fromName"))}>
                 <Field label={`Amount (${cur})`} name="amount" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} required />
                 <Field label="Recipient name" name="toName" maxLength={60} required />
                 <Field label="Recipient email" name="toEmail" type="email" required />
@@ -256,10 +268,6 @@ function RequestForm() {
                     {error && <p role="alert" className="m-0 text-[#9b2c2c]">{error}</p>}
                 </div>
             </form>
-            <figure className="m-0">
-                <GiftCardPreview amount={Number(amount)} currency={cur} />
-                <figcaption className="mt-3 text-center text-[12px] text-black/60">What they will receive</figcaption>
-            </figure>
         </div>
     );
 }
@@ -270,7 +278,7 @@ export function GiftCard() {
     const reference = params.get("reference") ?? params.get("trxref");
     return (
         <PageShell title="Gift card">
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-6xl">
                 {reference ? <PurchaseResult reference={reference} />
                     : !options ? <p className="py-16 text-center text-black/50">Loading…</p>
                     : options.enabled ? (

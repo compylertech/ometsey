@@ -14,7 +14,7 @@ export const BRAND_DESCRIPTION =
 /**
  * Pages whose wording is fixed. `noindex` keeps a page out of search results (baskets, accounts and other private or
  * one-off screens); everything else is listed in the sitemap.
- * @type {Record<string, { title: string; description: string; noindex?: boolean }>}
+ * @type {Record<string, { title: string; description: string; noindex?: boolean; image?: string }>}
  */
 export const PAGES = {
     "/": { title: "Ometsey | Contemporary Womenswear from Ghana", description: "Shop Ometsey, a contemporary womenswear brand from Accra, Ghana. Classic, elegant dresses, sets and separates made with care, shipped worldwide." },
@@ -32,7 +32,7 @@ export const PAGES = {
     "/pages/store-location": { title: "Store Location", description: "Visit Ometsey at 1 Pawpaw Street, East Legon, Accra, Ghana. Find directions and opening hours." },
     "/pages/faq": { title: "FAQs", description: "Answers to common questions about ordering, sizing, shipping, returns and bespoke pieces at Ometsey." },
     "/pages/gallery": { title: "Gallery", description: "Campaign imagery and looks from Ometsey: contemporary womenswear from Ghana." },
-    "/pages/gift-card": { title: "Gift Cards", description: "Give the gift of Ometsey. Send a digital gift card by email, now or on a date you choose." },
+    "/pages/gift-card": { title: "Gift Cards", description: "Give the gift of Ometsey. Send a digital gift card by email, now or on a date you choose.", image: "/images/giftcard/front.jpg" },
     "/pages/size-guide": { title: "Size Guide", description: "Find your Ometsey size. Bust, waist and hip measurements in inches for UK sizes 6 to 22." },
     "/pages/order-tracking": { title: "Track Your Order", description: "Follow your Ometsey order using your order number and email." },
     "/pages/book-an-appointment": { title: "Book an Appointment", description: "Book a bespoke consultation or fitting with Ometsey in Accra." },

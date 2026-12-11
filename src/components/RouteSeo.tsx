@@ -24,6 +24,6 @@ export function RouteSeo() {
         : page.noindex ? []
         : [breadcrumbLd(SITE_URL, [{ name: "Home", path: "/" }, { name: page.title, path }])];
 
-    useSeo(isProduct ? null : buildMeta({ site: SITE_URL, path, title: page.title, description: page.description, noindex: page.noindex || unknown, jsonLd }));
+    useSeo(isProduct ? null : buildMeta({ site: SITE_URL, path, title: page.title, description: page.description, image: page.image, noindex: page.noindex || unknown, jsonLd }));
     return null;
 }

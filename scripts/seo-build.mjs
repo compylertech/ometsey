@@ -86,7 +86,7 @@ async function main() {
         if (p.noindex) continue;
         const jsonLd = route === "/" ? [organizationLd(SITE), websiteLd(SITE)]
             : [breadcrumbLd(SITE, [{ name: "Home", path: "/" }, { name: p.title, path: route }])];
-        await write(route, page(template, renderHead(buildMeta({ site: SITE, path: route, title: p.title, description: p.description, jsonLd }))));
+        await write(route, page(template, renderHead(buildMeta({ site: SITE, path: route, title: p.title, description: p.description, image: p.image, jsonLd }))));
         listed.push([route, route === "/" ? "1.0" : route.startsWith("/collections/") ? "0.8" : "0.5"]);
         written++;
     }

@@ -386,3 +386,32 @@ export interface StorefrontCollection {
     /** Live products in it; a collection with none is not returned at all. */
     productCount: number;
 }
+
+/** Who a pop-up is for, which pages it appears on and how often. */
+export type PopupAudience = "ALL" | "GUESTS" | "SIGNED_IN";
+export type PopupShowOn = "ANY" | "HOME";
+export type PopupFrequency = "ONCE" | "DAILY" | "WEEKLY" | "SESSION";
+
+/** A marketing pop-up the shop designs in its admin. The storefront receives only the live ones. */
+export interface Popup {
+    id?: string;
+    name: string;
+    headline: string | null;
+    eyebrow: string | null;
+    title: string | null;
+    body: string | null;
+    imageUrl: string | null;
+    stickerUrl: string | null;
+    buttonLabel: string | null;
+    buttonLink: string | null;
+    dismissLabel: string | null;
+    audience: PopupAudience;
+    showOn: PopupShowOn;
+    frequency: PopupFrequency;
+    delaySeconds: number;
+    startsAt: string | null;
+    endsAt: string | null;
+    active: boolean;
+    /** The last edit; a shopper who dismissed an older version sees the new one. */
+    version?: number;
+}

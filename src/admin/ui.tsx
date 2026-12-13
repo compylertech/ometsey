@@ -170,6 +170,7 @@ export const Icons = {
     discounts: <svg {...ic}><path d="M20 12l-8 8-9-9V3h8z" /><circle cx="7.5" cy="7.5" r="1.2" /></svg>,
     settings: <svg {...ic}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" /></svg>,
     shipping: <svg {...ic}><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7" /><circle cx="6.5" cy="17.5" r="1.8" /><circle cx="16.5" cy="17.5" r="1.8" /></svg>,
+    popup: <svg {...ic}><rect x="4" y="3" width="16" height="18" /><path d="M4 8h16M7 14h10M9 17.5h6" /></svg>,
     gift: <svg {...ic}><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10.5 3 8 3.5 8.5 7 12 7zm0 0s1.5-4 4-3.5S15.5 7 12 7z" /></svg>,
     revenue: <svg {...ic}><path d="M12 2v20M17 6.5C16 5 14 4.5 12 4.5c-2.5 0-4.5 1.2-4.5 3s1.8 2.6 4.5 3 4.5 1.2 4.5 3-2 3-4.5 3c-2.2 0-4.2-.7-5.2-2.2" /></svg>,
     inventory: <svg {...ic}><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>,

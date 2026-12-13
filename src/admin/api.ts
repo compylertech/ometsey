@@ -1,5 +1,5 @@
 // local imports
-import type { ShippingZone } from "@/lib/storefront-types";
+import type { Popup, ShippingZone } from "@/lib/storefront-types";
 import type {
     AdminDiscountLink,
     AdminOrder,
@@ -561,3 +561,13 @@ export const giftCardAction = (token: string, id: string, action: GiftCardAction
     const run = () => request<GiftCardDetail>(`${CARD_BASE}/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body) }, token);
     return body.requestId ? once(run) : run();
 };
+
+/** Every pop-up as saved, on or off. */
+export function fetchPopupList(token: string): Promise<Popup[]> {
+    return request<Popup[]>(`${DISCOUNT_BASE}/popups`, { method: "GET" }, token);
+}
+
+/** Replaces all pop-ups. One left out is removed; one sent back with its id is updated. */
+export function savePopupList(token: string, popups: Popup[]): Promise<Popup[]> {
+    return request<Popup[]>(`${DISCOUNT_BASE}/popups`, { method: "PUT", body: JSON.stringify({ popups }) }, token);
+}

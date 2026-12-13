@@ -23,6 +23,7 @@ import { Orders } from "./pages/Orders";
 import { Overview } from "./pages/Overview";
 import { Products } from "./pages/Products";
 import { Settings } from "./pages/Settings";
+import { Popups } from "./pages/Popups";
 import { Shipping } from "./pages/Shipping";
 import type { AdminSession } from "./types";
 
@@ -36,6 +37,7 @@ const NAV = [
     { to: `${ADMIN}/discounts`, label: "Discounts", icon: Icons.discounts },
     { to: `${ADMIN}/gift-cards`, label: "Gift cards", icon: Icons.gift },
     { to: `${ADMIN}/shipping`, label: "Shipping", icon: Icons.shipping },
+    { to: `${ADMIN}/popups`, label: "Pop-ups", icon: Icons.popup },
     { to: `${ADMIN}/settings`, label: "Settings", icon: Icons.settings },
 ];
 
@@ -199,6 +201,7 @@ export default function AdminApp() {
                                     <Route path="discounts" element={<Discounts />} />
                                     <Route path="gift-cards" element={<GiftCards />} />
                                     <Route path="shipping" element={<Shipping />} />
+                                    <Route path="popups" element={<Popups />} />
                                     <Route path="settings" element={<Settings onSignOut={signOut} session={session} />} />
                                     <Route path="*" element={<Navigate to={ADMIN} replace />} />
                                 </Routes>

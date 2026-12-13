@@ -1,3 +1,4 @@
+import { MarketingPopup } from "@/components/MarketingPopup"
 import { Suspense, lazy, useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router-dom"
 import { Header } from "@/components/Header"
@@ -106,6 +107,7 @@ export default function App() {
             </main>
             {!bare && <Footer />}
             <CartDrawer />
+            <MarketingPopup />
         </>
     )
 }

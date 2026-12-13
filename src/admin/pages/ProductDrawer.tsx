@@ -9,6 +9,7 @@ import { addProductVariants, fetchProductDetail, fetchProductVariants, Unauthori
 import { useAdminData } from "../data";
 import { Notice, StatePill, Tabs, Td, Th, btn, btnSolid, inputCls, linkBtn } from "../ui";
 import type { AdminProductSummary, LabelValue, ProductAttributes, ProductDetail, ProductVariant, UpdateVariantRequest } from "../types";
+import { ProductCollections } from "./Collections";
 import { Revenue } from "./Revenue";
 import { SizeGenerator, VariantRowsEditor, blankRow, rowsState, toVariants } from "./VariantRows";
 import type { VariantRow } from "./VariantRows";
@@ -51,6 +52,7 @@ function Overview({ product, detail }: { product: AdminProductSummary; detail: P
                     {product.prices.map((r) => <p key={r.label} className="m-0">{formatMoney(r.price, product.currency)}{product.prices.length > 1 && <span className="text-black/50"> · {r.label}</span>}</p>)}
                 </div>
             </div>
+            <Section title="Collections"><ProductCollections product={product} /></Section>
             <Section title="Description">
                 {detail.shortDescription && <p className="m-0 mb-2 font-medium">{detail.shortDescription}</p>}
                 <p className="m-0 whitespace-pre-line text-black/70">{detail.description || "No description."}</p>

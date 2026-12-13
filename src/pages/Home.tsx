@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { BEST_SELLERS, COLLECTIONS, HERO_SLIDES, productsFor, type Product } from "@/data/catalog"
+import { BEST_SELLERS, HERO_SLIDES, productsFor, type Product } from "@/data/catalog"
+import { useMenu } from "@/lib/menu"
 import { useProducts } from "@/store/shop"
 import { ProductCard } from "@/components/ProductCard"
 
@@ -82,9 +83,10 @@ export function Home() {
     const refined = (others.length >= 4 ? others : collection).slice(0, 4);
     const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
     // Each collection is pictured by one of its own pieces, in the shop's order.
-    const tiles = COLLECTIONS.filter((c) => c.slug !== "siso").flatMap((c) => {
-        const image = productsFor(products, c.slug).find((p) => p.images[0])?.images[0];
-        return image ? [{ title: c.label, to: `/collections/${c.slug}`, image }] : [];
+    const menu = useMenu();
+    const tiles = menu.home.flatMap((c) => {
+        const image = productsFor(products, c.to.split("/").pop() ?? "").find((p) => p.images[0])?.images[0];
+        return image ? [{ title: c.label, to: c.to, image }] : [];
     });
     return (
         <>

@@ -377,6 +377,12 @@ export interface StorefrontCollection {
     image: string | null;
     icon: string | null;
     sortOrder: number;
+    /** "COLLECTION" (Refined Basics II) or "TYPE" (Dresses). Absent from a server that predates the setting. */
+    kind?: "COLLECTION" | "TYPE";
+    /** False keeps it out of the menu; the page still opens for anyone with the link. */
+    showInMenu?: boolean;
+    /** Whether the home page's collections row pictures it. */
+    showOnHome?: boolean;
     /** Live products in it; a collection with none is not returned at all. */
     productCount: number;
 }

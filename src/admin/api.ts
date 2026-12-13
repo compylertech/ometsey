@@ -12,6 +12,9 @@ import type {
     CreateProductRequest,
     CreateProductVariant,
     ExchangeRate,
+    AdminCollection,
+    CollectionProduct,
+    SaveCollectionRequest,
     AdminCustomer,
     AdminCustomerDetail,
     AdjustStockRequest,
@@ -248,6 +251,50 @@ export function fetchExchangeRates(token: string, includeHistory = false): Promi
 
 export function setExchangeRate(token: string, payload: SetExchangeRateRequest): Promise<ExchangeRate> {
     return request<ExchangeRate>(`${DISCOUNT_BASE}/exchange-rates`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+// ---------- collections ----------
+
+const COLLECTION_BASE = `${DISCOUNT_BASE}/collections`;
+
+/** Every collection and product type, switched on or not, in the order they are shown. */
+export function fetchCollections(token: string): Promise<AdminCollection[]> {
+    return request<AdminCollection[]>(COLLECTION_BASE, { method: "GET" }, token);
+}
+
+export function createCollection(token: string, payload: SaveCollectionRequest): Promise<AdminCollection> {
+    return request<AdminCollection>(COLLECTION_BASE, { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function updateCollection(token: string, id: string, payload: SaveCollectionRequest): Promise<AdminCollection> {
+    return request<AdminCollection>(`${COLLECTION_BASE}/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+/** Only an empty collection can be deleted. */
+export function deleteCollection(token: string, id: string): Promise<void> {
+    return request<void>(`${COLLECTION_BASE}/${encodeURIComponent(id)}`, { method: "DELETE" }, token);
+}
+
+/** The collections in the order given; any left out keep their place after these. */
+export function reorderCollections(token: string, ids: string[]): Promise<AdminCollection[]> {
+    return request<AdminCollection[]>(`${COLLECTION_BASE}/order`, { method: "PUT", body: JSON.stringify({ ids }) }, token);
+}
+
+export function fetchCollectionProducts(token: string, id: string): Promise<CollectionProduct[]> {
+    return request<CollectionProduct[]>(`${COLLECTION_BASE}/${encodeURIComponent(id)}/products`, { method: "GET" }, token);
+}
+
+export function addCollectionProducts(token: string, id: string, productIds: string[]): Promise<CollectionProduct[]> {
+    return request<CollectionProduct[]>(`${COLLECTION_BASE}/${encodeURIComponent(id)}/products`, { method: "POST", body: JSON.stringify({ productIds }) }, token);
+}
+
+export function removeCollectionProduct(token: string, id: string, productId: string): Promise<CollectionProduct[]> {
+    return request<CollectionProduct[]>(`${COLLECTION_BASE}/${encodeURIComponent(id)}/products/${encodeURIComponent(productId)}`, { method: "DELETE" }, token);
+}
+
+/** The product is in exactly these collections afterwards. */
+export function setProductCollections(token: string, productId: string, collectionIds: string[]): Promise<void> {
+    return request<void>(`${productPath(productId, "collections")}`, { method: "PUT", body: JSON.stringify({ collectionIds }) }, token);
 }
 
 /** The shop's shipping zones as saved, in the order they are tried. */

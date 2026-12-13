@@ -172,6 +172,62 @@ export interface AdminProductSummary {
     visible?: boolean;
     sold?: number;
     revenue?: number;
+    /** The collections and product types it is in. Absent from a server that does not send them. */
+    collections?: CollectionRef[];
+}
+
+export type CollectionKind = "COLLECTION" | "TYPE";
+
+/** A collection a product is in. */
+export interface CollectionRef {
+    id: string;
+    name: string;
+    slug: string;
+    kind: CollectionKind;
+    active: boolean;
+}
+
+/** A collection (Refined Basics II) or product type (Dresses): how the storefront groups products. */
+export interface AdminCollection {
+    id: string;
+    code: string;
+    name: string;
+    /** The storefront address: /collections/{slug}. */
+    slug: string;
+    description: string | null;
+    kind: CollectionKind;
+    /** False keeps it out of the menu and out of search results; the page still opens for anyone with the link. */
+    showInMenu: boolean;
+    /** Whether the home page's collections row pictures it. Only collections are shown there. */
+    showOnHome: boolean;
+    /** Off takes it off the storefront altogether. */
+    active: boolean;
+    sortOrder: number;
+    imageUrl: string | null;
+    /** On sale now. */
+    liveCount: number;
+    /** Every product in it, on sale or not. */
+    totalCount: number;
+}
+
+export interface CollectionProduct {
+    id: string;
+    code: string;
+    name: string;
+    slug: string;
+    imageUrl: string | null;
+    visible: boolean;
+}
+
+/** On a change, a field left out stays as it is. */
+export interface SaveCollectionRequest {
+    name: string;
+    slug?: string;
+    description?: string;
+    kind?: CollectionKind;
+    showInMenu?: boolean;
+    showOnHome?: boolean;
+    active?: boolean;
 }
 
 export type ProductStatus = "ACTIVE" | "DRAFT" | "ARCHIVED";

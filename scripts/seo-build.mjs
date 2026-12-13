@@ -81,26 +81,34 @@ async function main() {
     const listed = []; // [route, priority]
     let written = 0;
 
+    // Collections the shop keeps out of its menu (admin: Products, By collection) are kept out of search results too.
+    // A shop that has not marked its lists yet falls back to the names in code.
+    const marked = shop.collections.some((c) => c.kind === "COLLECTION");
+    const hidden = new Set(marked ? shop.collections.filter((c) => c.showInMenu === false).map((c) => c.slug) : HIDDEN_COLLECTIONS);
+    const isHidden = (route) => route.startsWith("/collections/") && hidden.has(route.slice("/collections/".length));
+
     // Fixed pages.
     for (const [route, p] of Object.entries(PAGES)) {
         if (p.noindex) continue;
-        const jsonLd = route === "/" ? [organizationLd(SITE), websiteLd(SITE)]
+        const hiddenPage = isHidden(route);
+        const jsonLd = hiddenPage ? [] : route === "/" ? [organizationLd(SITE), websiteLd(SITE)]
             : [breadcrumbLd(SITE, [{ name: "Home", path: "/" }, { name: p.title, path: route }])];
-        await write(route, page(template, renderHead(buildMeta({ site: SITE, path: route, title: p.title, description: p.description, image: p.image, jsonLd }))));
-        listed.push([route, route === "/" ? "1.0" : route.startsWith("/collections/") ? "0.8" : "0.5"]);
+        await write(route, page(template, renderHead(buildMeta({ site: SITE, path: route, title: p.title, description: p.description, image: p.image, noindex: hiddenPage, jsonLd }))));
+        if (!hiddenPage) listed.push([route, route === "/" ? "1.0" : route.startsWith("/collections/") ? "0.8" : "0.5"]);
         written++;
     }
 
     // Every live collection that has no wording of its own above.
     for (const c of shop.collections) {
         const route = `/collections/${c.slug}`;
-        if (PAGES[route] || HIDDEN_COLLECTIONS.includes(c.slug)) continue;
+        if (PAGES[route]) continue;
         const p = collectionPage(c.slug, c.name);
+        const hiddenPage = isHidden(route);
         await write(route, page(template, renderHead(buildMeta({
-            site: SITE, path: route, title: p.title, description: p.description,
-            jsonLd: [breadcrumbLd(SITE, [{ name: "Home", path: "/" }, { name: p.title, path: route }])],
+            site: SITE, path: route, title: p.title, description: p.description, noindex: hiddenPage,
+            jsonLd: hiddenPage ? [] : [breadcrumbLd(SITE, [{ name: "Home", path: "/" }, { name: p.title, path: route }])],
         }))));
-        listed.push([route, "0.7"]);
+        if (!hiddenPage) listed.push([route, "0.7"]);
         written++;
     }
 

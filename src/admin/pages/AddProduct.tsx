@@ -3,12 +3,13 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 // local imports
-import { createProduct, UnauthorizedError } from "../api";
+import { createProduct, setProductCollections, UnauthorizedError } from "../api";
 import { useAdminData } from "../data";
 import { Notice, btn, btnSolid, inputCls } from "../ui";
 import { VariantRowsEditor, rowsState, toVariants, validPrice } from "./VariantRows";
 import type { VariantRow } from "./VariantRows";
 import type { AdminProductSummary } from "../types";
+import { CollectionPicker, toRef, useCollectionList } from "./Collections";
 
 const Field = ({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) => (
     <label className={`block ${className}`}><span className="mb-1 block text-[11px] text-black/50">{label}</span>{children}</label>
@@ -39,6 +40,9 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [created, setCreated] = useState<AdminProductSummary | null>(null);
+    const [note, setNote] = useState<string | null>(null);
+    const { collections } = useCollectionList();
+    const [chosen, setChosen] = useState<string[]>([]);
 
     const { dupSku, ok: variantsOk } = rowsState(rows);
     const priced = validPrice(price) || (rows.length > 0 && rows.some((r) => validPrice(r.price)));
@@ -62,10 +66,21 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
                 ...(variants.length ? { variants } : {}),
                 visible: false,
             });
-            upsertProduct(product);
+            let made = product;
+            // The product exists by now. If the collections fail, say so instead of losing the product.
+            if (chosen.length && collections) {
+                try {
+                    await setProductCollections(token, product.id, chosen);
+                    made = { ...product, collections: collections.filter((c) => chosen.includes(c.id)).map(toRef) };
+                } catch (err) {
+                    if (err instanceof UnauthorizedError) return unauthorized();
+                    setNote("The product was created, but it couldn’t be added to those collections. Add it from the product’s page.");
+                }
+            }
+            upsertProduct(made);
             void reloadProducts();
             onCreated();
-            setCreated(product);
+            setCreated(made);
         } catch (err) {
             if (err instanceof UnauthorizedError) return unauthorized();
             setError(err instanceof Error ? err.message : "The product wasn’t created.");
@@ -78,6 +93,7 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
         return (
             <div className="space-y-5 text-[13px]">
                 <Notice>{created.name} ({created.code}) was created as a <b>draft</b>. It isn’t on the storefront yet. When it’s ready, use <b>Show</b> on its row.</Notice>
+                {note && <Notice tone="warn">{note}</Notice>}
                 <button className={btnSolid} onClick={onClose}>Done</button>
             </div>
         );
@@ -99,6 +115,14 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
                 </div>
                 <p className="m-0 mt-2 text-[11px] text-black/45">Images are files in the storefront’s assets, referenced by path. They aren’t uploaded here.</p>
             </section>
+
+            {collections && collections.length > 0 && (
+                <section>
+                    <Heading>Collections (optional)</Heading>
+                    <CollectionPicker collections={collections} chosen={chosen} onChange={setChosen} disabled={busy} />
+                    <p className="m-0 mt-2 text-[11px] text-black/45">The product shows in these on the shop once it is live. You can change them later.</p>
+                </section>
+            )}
 
             <section>
                 <Heading>Price</Heading>

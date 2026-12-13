@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom"
 import { useMenu } from "@/lib/menu"
-import { HIDDEN_COLLECTIONS, PAGES, breadcrumbLd, buildMeta, collectionPage, normalisePath, organizationLd, websiteLd } from "@/lib/seo-core.js"
+import { PAGES, breadcrumbLd, buildMeta, collectionPage, normalisePath, organizationLd, websiteLd } from "@/lib/seo-core.js"
 import { SITE_URL, useSeo } from "@/lib/seo"
 
 /** The tags for every page that is not a product, chosen by its address. Product pages set their own. */
@@ -14,7 +14,7 @@ export function RouteSeo() {
     if (!page && path.startsWith("/collections/")) {
         const handle = path.slice("/collections/".length);
         page = collectionPage(handle, menu.titles[handle]);
-        if (HIDDEN_COLLECTIONS.includes(handle)) page = { ...page, noindex: true };
+        if (menu.hidden.includes(handle)) page = { ...page, noindex: true };
     }
     // Anything else is an address the site does not have.
     const unknown = !page;

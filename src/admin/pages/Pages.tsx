@@ -5,10 +5,11 @@ import { useSearchParams } from "react-router-dom";
 // local imports
 import { STRUCTURED } from "@/lib/page-defaults";
 import type { FieldDef, StructuredDef } from "@/lib/page-defaults";
-import { blocksToText, linkProblem } from "@/lib/page-text";
+import { RATES_MARKER, blocksToText, linkProblem } from "@/lib/page-text";
 import type { SavedPage } from "@/lib/storefront-types";
 import { DATES as PRIVACY_DATES, FOOTER as PRIVACY_FOOTER, SECTIONS as PRIVACY } from "@/pages/PrivacyPolicy";
 import { DATES as RETURNS_DATES, FOOTER as RETURNS_FOOTER, SECTIONS as RETURNS } from "@/pages/ReturnsExchanges";
+import { DATES as SHIP_DATES, FOOTER as SHIP_FOOTER, SECTIONS as SHIPPING } from "@/pages/ShippingDelivery";
 import { DATES as TERMS_DATES, FOOTER as TERMS_FOOTER, SECTIONS as TERMS } from "@/pages/TermsOfService";
 import { GROUPS as FAQ } from "@/pages/Faq";
 import { fetchSavedPages, revertSavedPage, saveSavedPage, UnauthorizedError } from "../api";
@@ -25,6 +26,7 @@ const PAGES: PageInfo[] = [
     { slug: "terms-of-service", title: "Terms of Service", kind: "SECTIONS", blurb: "Numbered sections of text" },
     { slug: "privacy-policy", title: "Privacy Policy", kind: "SECTIONS", blurb: "Numbered sections of text" },
     { slug: "returns-and-exchanges", title: "Returns & Exchanges", kind: "SECTIONS", blurb: "Numbered sections of text" },
+    { slug: "shipping-and-delivery", title: "Shipping & Delivery", kind: "SECTIONS", blurb: "Numbered sections of text, with your live shipping fees" },
     ...STRUCTURED.map((d): PageInfo => ({ slug: d.slug, title: d.title, kind: "STRUCTURED", blurb: d.blurb })),
 ];
 const defOf = (slug: string): StructuredDef => STRUCTURED.find((d) => d.slug === slug)!;
@@ -52,7 +54,7 @@ function structuredDraft(def: StructuredDef, fields: Record<string, string> | un
 function builtIn(slug: string): Draft {
     if (STRUCTURED.some((d) => d.slug === slug)) return structuredDraft(defOf(slug), undefined, undefined);
     if (slug === "faq") return { sections: [], footer: "", dates: "", fields: {}, lists: {}, groups: FAQ.map((g) => ({ key: k(), title: g.title, items: g.items.map((i) => ({ key: k(), question: i.q, answer: i.a })) })) };
-    const [sections, footer, dates] = slug === "terms-of-service" ? [TERMS, TERMS_FOOTER, TERMS_DATES] : slug === "privacy-policy" ? [PRIVACY, PRIVACY_FOOTER, PRIVACY_DATES] : [RETURNS, RETURNS_FOOTER, RETURNS_DATES];
+    const [sections, footer, dates] = slug === "terms-of-service" ? [TERMS, TERMS_FOOTER, TERMS_DATES] : slug === "privacy-policy" ? [PRIVACY, PRIVACY_FOOTER, PRIVACY_DATES] : slug === "shipping-and-delivery" ? [SHIPPING, SHIP_FOOTER, SHIP_DATES] : [RETURNS, RETURNS_FOOTER, RETURNS_DATES];
     return { groups: [], fields: {}, lists: {}, footer: footer.join("\n"), dates: dates.join("\n"), sections: sections.map((s) => ({ key: k(), title: s.title, body: blocksToText(s.blocks) })) };
 }
 function fromSaved(p: SavedPage): Draft {
@@ -208,6 +210,13 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                 <button className="a-link" onClick={onBack}>← All pages</button>
                 {usingBuiltIn && !done && <Notice>You are looking at the text built into the website. Change what you like and press <b>Save page</b>: from then on the page shows your version. Nothing changes for shoppers until you save.</Notice>}
                 <Notice>Write plainly. A blank line starts a new paragraph. Start lines with <b>-</b> for a bulleted list. Start a line with <b>##</b> for a small heading. Write <b>[words](/pages/faq)</b> to make a link to a page on the site (or an https:// address). Email addresses link automatically.</Notice>
+                {info.slug === "shipping-and-delivery" && (
+                    <Notice tone={draft.sections.some((x) => x.body.includes(RATES_MARKER)) ? "info" : "warn"}>
+                        {draft.sections.some((x) => x.body.includes(RATES_MARKER))
+                            ? <>The line <b>{RATES_MARKER}</b> shows your live shipping fees (Ghana, then International) from <b>Shipping</b> in the sidebar. Keep it on a line of its own where you want the tables, and change the prices there, not here.</>
+                            : <>Your fee tables are missing: no section contains the line <b>{RATES_MARKER}</b>, so shoppers won’t see your shipping fees on this page. Put that line on its own where the tables should go.</>}
+                    </Notice>
+                )}
                 {done && <Notice>{done}</Notice>}
                 {error && <Notice tone="error">{error}</Notice>}
                 {issue && <Notice tone="warn">{issue}</Notice>}

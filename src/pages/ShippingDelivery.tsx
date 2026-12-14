@@ -1,9 +1,7 @@
-import { PolicyPage, type PolicyBlock, type PolicySection } from "@/pages/PolicyPage"
-import { useMoney } from "@/store/market"
-import { useShippingRates, zoneGroup } from "@/lib/shipping"
+import { SavedPolicyPage, type PolicyBlock, type PolicySection } from "@/pages/PolicyPage"
 
-// The Shipping & Delivery Policy as supplied by Ometsey. The fee tables inside "Shipping fees" come from the shop's
-// admin (Shipping), so the page and the checkout always agree.
+// The Shipping & Delivery Policy as supplied by Ometsey. The fee tables inside "Shipping fees" (the { live } block) come from the
+// shop's admin (Shipping), so the page and the checkout always agree.
 const BEFORE_FEES: PolicySection[] = [
     { title: "Introduction", blocks: [
         "This Shipping & Delivery Policy outlines our order processing procedures, delivery arrangements, estimated timelines, shipping charges and guidelines for handling delivery-related concerns.",
@@ -38,7 +36,8 @@ const BEFORE_FEES: PolicySection[] = [
     ] },
 ];
 
-const FEES_TEXT: PolicyBlock[] = [
+const FEES: PolicyBlock[] = [
+    { live: "shipping-rates" },
     "Shipping charges are calculated at checkout based on the delivery destination, package weight, dimensions and applicable courier rates.",
     "Standard weight is assumed to between 1kg - 2kg, anything beyond that will attract an extra fee which you will be noted of.",
     "Where shipping charges cannot be calculated automatically, our team will contact the customer with the applicable delivery cost before proceeding with dispatch.",
@@ -90,20 +89,8 @@ const AFTER_FEES: PolicySection[] = [
     ] },
 ];
 
-export function ShippingDelivery() {
-    const { fmt } = useMoney();
-    const zones = useShippingRates()?.zones ?? [];
-    // Whole amounts read better here: "₵ 50", not "₵ 50.00".
-    const price = (rate: number, currency: string) => (rate === 0 ? "Free" : fmt(rate, currency).replace(/\.00$/, ""));
-    const group = (name: "Ghana" | "International") => zones.filter((z) => zoneGroup(z) === name)
-        .map((z): [string, string, string?] => [z.name, price(z.rate, z.currency), z.note ?? undefined]);
-    const ghana = group("Ghana"), abroad = group("International");
+export const SECTIONS: PolicySection[] = [...BEFORE_FEES, { title: "Shipping fees", blocks: FEES }, ...AFTER_FEES];
+export const FOOTER: string[] = [];
+export const DATES: string[] = [];
 
-    // The shop's own rates first, when it has set them up, then the policy's wording about how charges are worked out.
-    const fees: PolicySection = { title: "Shipping fees", blocks: [
-        ...(ghana.length ? [{ sub: "Ghana" }, { rates: ghana }] : []),
-        ...(abroad.length ? [{ sub: "International" }, { rates: abroad }] : []),
-        ...FEES_TEXT,
-    ] };
-    return <PolicyPage title="Shipping & Delivery" sections={[...BEFORE_FEES, fees, ...AFTER_FEES]} />;
-}
+export const ShippingDelivery = () => <SavedPolicyPage slug="shipping-and-delivery" title="Shipping & Delivery" sections={SECTIONS} />;

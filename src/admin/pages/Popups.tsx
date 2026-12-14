@@ -1,12 +1,13 @@
 // global imports
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 // local imports
 import { PopupCard } from "@/components/PopupCard";
 import type { Popup, PopupAudience, PopupFrequency, PopupShowOn } from "@/lib/storefront-types";
 import { fetchPopupList, savePopupList, UnauthorizedError } from "../api";
 import { useAdminData } from "../data";
-import { Card, Empty, Notice, PageHead, btn, btnDanger, btnSolid, inputCls } from "../ui";
+import { Card, Empty, Notice, PageHead, Td, Th, btn, btnDanger, btnSolid, inputCls } from "../ui";
 import { UNSAVED_PROMPT, useUnsavedChanges } from "../unsavedChanges";
 import { ImageField } from "./ImageField";
 
@@ -44,10 +45,15 @@ function problem(r: Row, all: Row[]): string | null {
     return null;
 }
 
+const VIEW_KEY = "ometsey-admin-popups-view";
 const AUDIENCE = { ALL: "Everyone", GUESTS: "Visitors", SIGNED_IN: "Signed-in customers" } as const;
 const FREQUENCY = { ONCE: "once per person", DAILY: "daily", WEEKLY: "weekly", SESSION: "every visit" } as const;
 /** One line saying who sees a pop-up, where and how often, for the list. */
 const summary = (r: Row) => [AUDIENCE[r.audience], FREQUENCY[r.frequency], r.showOn === "HOME" ? "home page" : "any page", `after ${r.delaySeconds || 0}s`, r.startsAt || r.endsAt ? "scheduled" : ""].filter(Boolean).join(" · ");
+
+const day = (local: string) => new Date(local).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** When a pop-up runs, for the table. */
+const schedule = (r: Row) => (r.startsAt && r.endsAt ? `${day(r.startsAt)} – ${day(r.endsAt)}` : r.startsAt ? `From ${day(r.startsAt)}` : r.endsAt ? `Until ${day(r.endsAt)}` : "Always");
 
 const Labelled = ({ label, hint, children, className = "" }: { label: string; hint?: string; children: React.ReactNode; className?: string }) => (
     <label className={`block ${className}`}>
@@ -74,7 +80,10 @@ export function Popups() {
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
     const next = useRef(1);
-    const [tab, setTab] = useState(0);
+    // Which pop-up is open comes from the address (?open=1), so the browser's Back button returns to the list.
+    const [params, setParams] = useSearchParams();
+    const [view, setViewState] = useState<"table" | "cards">(() => { try { return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "table"; } catch { return "table"; } });
+    const setView = (v: "table" | "cards") => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* a private window: the choice just isn't remembered */ } };
     const setUnsaved = useUnsavedChanges((s) => s.set);
 
     const load = useCallback(async () => {
@@ -104,9 +113,11 @@ export function Popups() {
     const valid = !!rows && rows.every((r) => !problems.get(r.key));
 
     const patch = (key: number, change: Partial<Row>) => { setSaved(false); setRows((rs) => rs?.map((r) => (r.key === key ? { ...r, ...change } : r)) ?? rs); };
-    const move = (index: number, by: -1 | 1) => { setSaved(false); setTab(index + by); setRows((rs) => { if (!rs) return rs; const t = index + by; if (t < 0 || t >= rs.length) return rs; const c = [...rs]; [c[index], c[t]] = [c[t], c[index]]; return c; }); };
-    const remove = (key: number, index: number) => { setSaved(false); setTab(Math.max(0, index - 1)); setRows((rs) => rs?.filter((r) => r.key !== key) ?? rs); };
-    const add = () => { setSaved(false); setTab(rows?.length ?? 0); setRows((rs) => [...(rs ?? []), blank(next.current++, (rs?.length ?? 0) + 1)]); };
+    const openAt = (n: number) => setParams({ open: String(n) });
+    const closeEditor = () => setParams({});
+    const move = (index: number, by: -1 | 1) => { setSaved(false); setRows((rs) => { if (!rs) return rs; const t = index + by; if (t < 0 || t >= rs.length) return rs; const c = [...rs]; [c[index], c[t]] = [c[t], c[index]]; return c; }); };
+    const remove = (key: number) => { setSaved(false); closeEditor(); setRows((rs) => rs?.filter((r) => r.key !== key) ?? rs); };
+    const add = () => { setSaved(false); openAt(rows?.length ?? 0); setRows((rs) => [...(rs ?? []), blank(next.current++, (rs?.length ?? 0) + 1)]); };
 
     async function save() {
         if (!rows || !valid || busy) return;
@@ -125,6 +136,9 @@ export function Popups() {
         }
     }
 
+    const raw = params.get("open");
+    const openAtIndex = rows && raw !== null && /^\d+$/.test(raw) && Number(raw) < rows.length ? Number(raw) : null;
+
     return (
         <div>
             <PageHead title="Pop-ups" subtitle="Cards that greet shoppers with an offer, a gift card or a message.">
@@ -141,44 +155,76 @@ export function Popups() {
                     <>
                         {rows.length === 0 && <Notice tone="warn">No pop-ups yet, so shoppers see none. Add one to get started.</Notice>}
                         <div className="space-y-6">
-                        {rows.length > 0 && (
+                        {openAtIndex === null && rows.length > 0 && (
                             <div>
-                                <div className="mb-3 mt-2 flex items-center justify-between">
-                                    <h2 className="m-0 text-[13px] font-semibold">All pop-ups <span className="font-normal text-black/45">· click one to edit it</span></h2>
-                                    <button className={btn} onClick={add}>Add a pop-up</button>
+                                <div className="mb-3 mt-2 flex flex-wrap items-center justify-between gap-3">
+                                    <h2 className="m-0 text-[13px] font-semibold">All pop-ups <span className="font-normal text-black/45">· {rows.length} · click one to edit it</span></h2>
+                                    <div className="flex items-center gap-3">
+                                        <div role="group" aria-label="Show as" className="flex border border-[var(--a-border)] bg-white">
+                                            <button className={`a-seg ${view === "table" ? "is-active" : ""}`} aria-pressed={view === "table"} onClick={() => setView("table")}>Table</button>
+                                            <button className={`a-seg ${view === "cards" ? "is-active" : ""}`} aria-pressed={view === "cards"} onClick={() => setView("cards")}>Cards</button>
+                                        </div>
+                                        <button className={btn} onClick={add}>Add a pop-up</button>
+                                    </div>
                                 </div>
-                                <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
-                                    {rows.map((r, n) => {
-                                        const open = n === Math.min(tab, rows.length - 1);
-                                        return (
+                                {view === "table" ? (
+                                    <Card flush>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full min-w-[860px] border-collapse">
+                                                <thead><tr><Th /><Th>Pop-up</Th><Th>Status</Th><Th>Who sees it</Th><Th>Pages</Th><Th>How often</Th><Th>Appears</Th><Th>Schedule</Th><Th right>Order</Th></tr></thead>
+                                                <tbody>{rows.map((r, n) => (
+                                                    <tr key={r.key} className="cursor-pointer border-t border-[var(--a-border-soft)]" onClick={() => openAt(n)}>
+                                                        <Td className="w-[88px]"><span className="grid h-[40px] w-[72px] place-items-center overflow-hidden bg-black/5">{r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] text-black/35">none</span>}</span></Td>
+                                                        <Td>
+                                                            <button className="font-medium underline-offset-2 hover:underline" onClick={(e) => { e.stopPropagation(); openAt(n); }}>{r.name.trim() || "New pop-up"}</button>
+                                                            {r.title.trim() && <span className="block text-[11px] text-black/45">{r.title.trim()}</span>}
+                                                            {problems.get(r.key) && <span className="block text-[11px] text-red-700">⚠ {problems.get(r.key)}</span>}
+                                                        </Td>
+                                                        <Td><span className={`px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${r.active ? "bg-green-100 text-green-800" : "bg-black/10 text-black/55"}`}>{r.active ? "On" : "Off"}</span></Td>
+                                                        <Td>{AUDIENCE[r.audience]}</Td>
+                                                        <Td>{r.showOn === "HOME" ? "Home page" : "Any page"}</Td>
+                                                        <Td className="first-letter:uppercase">{FREQUENCY[r.frequency]}</Td>
+                                                        <Td>{r.delaySeconds || 0}s</Td>
+                                                        <Td>{schedule(r)}</Td>
+                                                        <Td right>
+                                                            <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
+                                                                <button className={btn} aria-label={`Move ${r.name} up`} disabled={n === 0} onClick={() => move(n, -1)}>↑</button>
+                                                                <button className={btn} aria-label={`Move ${r.name} down`} disabled={n === rows.length - 1} onClick={() => move(n, 1)}>↓</button>
+                                                            </span>
+                                                        </Td>
+                                                    </tr>
+                                                ))}</tbody>
+                                            </table>
+                                        </div>
+                                    </Card>
+                                ) : (
+                                    <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+                                        {rows.map((r, n) => (
                                             <li key={r.key}>
-                                                <button type="button" onClick={() => setTab(n)} aria-current={open ? "true" : undefined}
-                                                    className="a-pick">
-                                                    <span className="grid h-[60px] w-[84px] shrink-0 place-items-center self-start overflow-hidden bg-black/5">
-                                                        {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] text-black/35">no picture</span>}
+                                                <button type="button" onClick={() => openAt(n)} className="a-pick flex-col !p-0">
+                                                    <span className="grid aspect-[11/5] w-full place-items-center overflow-hidden bg-black/5">
+                                                        {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] text-black/35">no picture</span>}
                                                     </span>
-                                                    <span className="min-w-0">
+                                                    <span className="block w-full p-4">
                                                         <span className="flex items-center gap-2">
-                                                            <span className="truncate text-[13px] font-medium">{r.name.trim() || "New pop-up"}</span>
+                                                            <span className="truncate text-[14px] font-medium">{r.name.trim() || "New pop-up"}</span>
                                                             <span className={`shrink-0 px-1.5 text-[10px] uppercase tracking-wide ${r.active ? "bg-green-100 text-green-800" : "bg-black/10 text-black/55"}`}>{r.active ? "On" : "Off"}</span>
                                                         </span>
-                                                        <span className="mt-0.5 block text-[11px] leading-snug text-black/50">{summary(r)}</span>
-                                                        {problems.get(r.key) && <span className="mt-0.5 block text-[11px] text-red-700">⚠ {problems.get(r.key)}</span>}
+                                                        {r.title.trim() && <span className="mt-0.5 block truncate text-[12px] text-black/60">{r.title.trim()}</span>}
+                                                        <span className="mt-1.5 block text-[11px] leading-snug text-black/50">{summary(r)}</span>
+                                                        {problems.get(r.key) && <span className="mt-1 block text-[11px] text-red-700">⚠ {problems.get(r.key)}</span>}
                                                     </span>
                                                 </button>
                                             </li>
-                                        );
-                                    })}
-                                </ul>
+                                        ))}
+                                    </ul>
+                                )}
                             </div>
                         )}
-                        {rows.filter((_, n) => n === Math.min(tab, rows.length - 1)).map((r) => { const i = Math.min(tab, rows.length - 1); return (
+                        {openAtIndex !== null && <button className="a-link mt-2" onClick={closeEditor}>← All pop-ups</button>}
+                        {openAtIndex !== null && rows.filter((_, n) => n === openAtIndex).map((r) => (
                             <Card key={r.key} title={`${r.name.trim() || "New pop-up"}${r.active ? "" : " · switched off"}`}
-                                action={<span className="flex gap-2">
-                                    <button className={btn} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                                    <button className={btn} aria-label="Move down" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
-                                    <button className={btnDanger} onClick={() => remove(r.key, i)}>Remove</button>
-                                </span>}>
+                                action={<button className={btnDanger} onClick={() => remove(r.key)}>Remove</button>}>
                                 <div className="grid gap-6 p-5 lg:grid-cols-[1fr_minmax(0,380px)]">
                                     <div className="grid content-start gap-4 sm:grid-cols-2">
                                         <Labelled label="Name (only you see it)" className="sm:col-span-2"><input className={inputCls} value={r.name} maxLength={100} onChange={(e) => patch(r.key, { name: e.target.value })} /></Labelled>
@@ -210,7 +256,7 @@ export function Popups() {
                                 </div>
                                 {problems.get(r.key) && <p role="alert" className="m-0 border-t border-[var(--a-border-soft)] px-5 py-3 text-[12px] text-red-700">{problems.get(r.key)}</p>}
                             </Card>
-                        ); })}
+                        ))}
                         </div>
                         {rows.length === 0 && <div><button className={btn} onClick={add}>Add a pop-up</button></div>}
                     </>

@@ -6,7 +6,7 @@ import { PopupCard } from "@/components/PopupCard";
 import type { Popup, PopupAudience, PopupFrequency, PopupShowOn } from "@/lib/storefront-types";
 import { fetchPopupList, savePopupList, UnauthorizedError } from "../api";
 import { useAdminData } from "../data";
-import { Card, Empty, Notice, PageHead, btn, btnDanger, btnSolid, inputCls } from "../ui";
+import { Card, Empty, Notice, PageHead, Tabs, btn, btnDanger, btnSolid, inputCls } from "../ui";
 import { UNSAVED_PROMPT, useUnsavedChanges } from "../unsavedChanges";
 import { ImageField } from "./ImageField";
 
@@ -69,6 +69,7 @@ export function Popups() {
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
     const next = useRef(1);
+    const [tab, setTab] = useState(0);
     const setUnsaved = useUnsavedChanges((s) => s.set);
 
     const load = useCallback(async () => {
@@ -98,9 +99,9 @@ export function Popups() {
     const valid = !!rows && rows.every((r) => !problems.get(r.key));
 
     const patch = (key: number, change: Partial<Row>) => { setSaved(false); setRows((rs) => rs?.map((r) => (r.key === key ? { ...r, ...change } : r)) ?? rs); };
-    const move = (index: number, by: -1 | 1) => { setSaved(false); setRows((rs) => { if (!rs) return rs; const t = index + by; if (t < 0 || t >= rs.length) return rs; const c = [...rs]; [c[index], c[t]] = [c[t], c[index]]; return c; }); };
-    const remove = (key: number) => { setSaved(false); setRows((rs) => rs?.filter((r) => r.key !== key) ?? rs); };
-    const add = () => { setSaved(false); setRows((rs) => [...(rs ?? []), blank(next.current++, (rs?.length ?? 0) + 1)]); };
+    const move = (index: number, by: -1 | 1) => { setSaved(false); setTab(index + by); setRows((rs) => { if (!rs) return rs; const t = index + by; if (t < 0 || t >= rs.length) return rs; const c = [...rs]; [c[index], c[t]] = [c[t], c[index]]; return c; }); };
+    const remove = (key: number, index: number) => { setSaved(false); setTab(Math.max(0, index - 1)); setRows((rs) => rs?.filter((r) => r.key !== key) ?? rs); };
+    const add = () => { setSaved(false); setTab(rows?.length ?? 0); setRows((rs) => [...(rs ?? []), blank(next.current++, (rs?.length ?? 0) + 1)]); };
 
     async function save() {
         if (!rows || !valid || busy) return;
@@ -133,13 +134,20 @@ export function Popups() {
 
                 {loadError ? <Notice tone="error">{loadError}</Notice> : !rows ? <Empty>Loading…</Empty> : (
                     <>
-                        {rows.length === 0 && <Notice tone="warn">No pop-ups yet, so shoppers see none. Add one below.</Notice>}
-                        {rows.map((r, i) => (
-                            <Card key={r.key} title={`${i + 1}. ${r.name.trim() || "New pop-up"}${r.active ? "" : " · switched off"}`}
+                        {rows.length === 0 && <Notice tone="warn">No pop-ups yet, so shoppers see none. Add one to get started.</Notice>}
+                        {rows.length > 0 && (
+                            <div className="flex flex-wrap items-end justify-between gap-3">
+                                <Tabs value={String(Math.min(tab, rows.length - 1))} onChange={(v) => setTab(Number(v))}
+                                    items={rows.map((r, i) => ({ id: String(i), label: `${r.name.trim() || "New pop-up"}${r.active ? "" : " (off)"}${problems.get(r.key) ? " ⚠" : ""}` }))} />
+                                <button className={btn} onClick={add}>Add a pop-up</button>
+                            </div>
+                        )}
+                        {rows.filter((_, n) => n === Math.min(tab, rows.length - 1)).map((r) => { const i = Math.min(tab, rows.length - 1); return (
+                            <Card key={r.key} title={`${r.name.trim() || "New pop-up"}${r.active ? "" : " · switched off"}`}
                                 action={<span className="flex gap-2">
                                     <button className={btn} aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                                     <button className={btn} aria-label="Move down" disabled={i === rows.length - 1} onClick={() => move(i, 1)}>↓</button>
-                                    <button className={btnDanger} onClick={() => remove(r.key)}>Remove</button>
+                                    <button className={btnDanger} onClick={() => remove(r.key, i)}>Remove</button>
                                 </span>}>
                                 <div className="grid gap-6 p-5 lg:grid-cols-[1fr_minmax(0,380px)]">
                                     <div className="grid content-start gap-4 sm:grid-cols-2">
@@ -172,8 +180,8 @@ export function Popups() {
                                 </div>
                                 {problems.get(r.key) && <p role="alert" className="m-0 border-t border-[var(--a-border-soft)] px-5 py-3 text-[12px] text-red-700">{problems.get(r.key)}</p>}
                             </Card>
-                        ))}
-                        <div><button className={btn} onClick={add}>Add a pop-up</button></div>
+                        ); })}
+                        {rows.length === 0 && <div><button className={btn} onClick={add}>Add a pop-up</button></div>}
                     </>
                 )}
             </div>

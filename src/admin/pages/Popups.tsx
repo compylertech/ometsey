@@ -6,7 +6,7 @@ import { PopupCard } from "@/components/PopupCard";
 import type { Popup, PopupAudience, PopupFrequency, PopupShowOn } from "@/lib/storefront-types";
 import { fetchPopupList, savePopupList, UnauthorizedError } from "../api";
 import { useAdminData } from "../data";
-import { Card, Empty, Notice, PageHead, Tabs, btn, btnDanger, btnSolid, inputCls } from "../ui";
+import { Card, Empty, Notice, PageHead, btn, btnDanger, btnSolid, inputCls } from "../ui";
 import { UNSAVED_PROMPT, useUnsavedChanges } from "../unsavedChanges";
 import { ImageField } from "./ImageField";
 
@@ -43,6 +43,11 @@ function problem(r: Row, all: Row[]): string | null {
     if (r.startsAt && r.endsAt && new Date(r.endsAt) <= new Date(r.startsAt)) return "It must end after it starts.";
     return null;
 }
+
+const AUDIENCE = { ALL: "Everyone", GUESTS: "Visitors", SIGNED_IN: "Signed-in customers" } as const;
+const FREQUENCY = { ONCE: "once per person", DAILY: "daily", WEEKLY: "weekly", SESSION: "every visit" } as const;
+/** One line saying who sees a pop-up, where and how often, for the list. */
+const summary = (r: Row) => [AUDIENCE[r.audience], FREQUENCY[r.frequency], r.showOn === "HOME" ? "home page" : "any page", `after ${r.delaySeconds || 0}s`, r.startsAt || r.endsAt ? "scheduled" : ""].filter(Boolean).join(" · ");
 
 const Labelled = ({ label, hint, children, className = "" }: { label: string; hint?: string; children: React.ReactNode; className?: string }) => (
     <label className={`block ${className}`}>
@@ -135,11 +140,36 @@ export function Popups() {
                 {loadError ? <Notice tone="error">{loadError}</Notice> : !rows ? <Empty>Loading…</Empty> : (
                     <>
                         {rows.length === 0 && <Notice tone="warn">No pop-ups yet, so shoppers see none. Add one to get started.</Notice>}
+                        <div className="space-y-6">
                         {rows.length > 0 && (
-                            <div className="flex flex-wrap items-end justify-between gap-3">
-                                <Tabs value={String(Math.min(tab, rows.length - 1))} onChange={(v) => setTab(Number(v))}
-                                    items={rows.map((r, i) => ({ id: String(i), label: `${r.name.trim() || "New pop-up"}${r.active ? "" : " (off)"}${problems.get(r.key) ? " ⚠" : ""}` }))} />
-                                <button className={btn} onClick={add}>Add a pop-up</button>
+                            <div>
+                                <div className="mb-3 mt-2 flex items-center justify-between">
+                                    <h2 className="m-0 text-[13px] font-semibold">All pop-ups <span className="font-normal text-black/45">· click one to edit it</span></h2>
+                                    <button className={btn} onClick={add}>Add a pop-up</button>
+                                </div>
+                                <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 lg:grid-cols-3">
+                                    {rows.map((r, n) => {
+                                        const open = n === Math.min(tab, rows.length - 1);
+                                        return (
+                                            <li key={r.key}>
+                                                <button type="button" onClick={() => setTab(n)} aria-current={open ? "true" : undefined}
+                                                    className="a-pick">
+                                                    <span className="grid h-[60px] w-[84px] shrink-0 place-items-center self-start overflow-hidden bg-black/5">
+                                                        {r.imageUrl ? <img src={r.imageUrl} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] text-black/35">no picture</span>}
+                                                    </span>
+                                                    <span className="min-w-0">
+                                                        <span className="flex items-center gap-2">
+                                                            <span className="truncate text-[13px] font-medium">{r.name.trim() || "New pop-up"}</span>
+                                                            <span className={`shrink-0 px-1.5 text-[10px] uppercase tracking-wide ${r.active ? "bg-green-100 text-green-800" : "bg-black/10 text-black/55"}`}>{r.active ? "On" : "Off"}</span>
+                                                        </span>
+                                                        <span className="mt-0.5 block text-[11px] leading-snug text-black/50">{summary(r)}</span>
+                                                        {problems.get(r.key) && <span className="mt-0.5 block text-[11px] text-red-700">⚠ {problems.get(r.key)}</span>}
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             </div>
                         )}
                         {rows.filter((_, n) => n === Math.min(tab, rows.length - 1)).map((r) => { const i = Math.min(tab, rows.length - 1); return (
@@ -181,6 +211,7 @@ export function Popups() {
                                 {problems.get(r.key) && <p role="alert" className="m-0 border-t border-[var(--a-border-soft)] px-5 py-3 text-[12px] text-red-700">{problems.get(r.key)}</p>}
                             </Card>
                         ); })}
+                        </div>
                         {rows.length === 0 && <div><button className={btn} onClick={add}>Add a pop-up</button></div>}
                     </>
                 )}

@@ -147,3 +147,8 @@
 .admin .a-badge-dot { position: absolute; top: -2px; right: -3px; display: none; width: 7px; height: 7px; border-radius: 999px; background: var(--a-side-accent); box-shadow: 0 0 0 2px var(--a-side); }
 @media (min-width: 768px) { .admin .a-badge-dot.is-on { display: block; } }
 .admin .a-nav:focus-visible, .admin .a-side-btn:focus-visible, .admin .a-focus:focus-visible { outline: 2px solid var(--a-side-accent); outline-offset: -2px; }
+
+/* A selectable summary card (the pop-ups list). The button reset above would otherwise strip its border and fill. */
+.admin .a-pick { display: flex; width: 100%; height: 100%; align-items: flex-start; gap: 12px; padding: 12px; text-align: left; border: 1px solid var(--a-border); background: #fff; }
+.admin .a-pick:hover { border-color: rgb(0 0 0 / .4); }
+.admin .a-pick[aria-current="true"] { border-color: var(--a-accent); outline: 1px solid var(--a-accent); }

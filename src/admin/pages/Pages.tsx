@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 // local imports
+import { STRUCTURED } from "@/lib/page-defaults";
+import type { FieldDef, StructuredDef } from "@/lib/page-defaults";
 import { blocksToText, linkProblem } from "@/lib/page-text";
 import type { SavedPage } from "@/lib/storefront-types";
 import { DATES as PRIVACY_DATES, FOOTER as PRIVACY_FOOTER, SECTIONS as PRIVACY } from "@/pages/PrivacyPolicy";
@@ -14,48 +16,83 @@ import type { SavePageBody } from "../api";
 import { useAdminData } from "../data";
 import { Card, Empty, Notice, PageHead, Td, Th, btn, btnDanger, btnSolid, fmtDateTime, inputCls } from "../ui";
 import { UNSAVED_PROMPT, useUnsavedChanges } from "../unsavedChanges";
+import { ImageField } from "./ImageField";
 
-interface PageInfo { slug: string; title: string; kind: "SECTIONS" | "FAQ"; blurb: string }
+interface PageInfo { slug: string; title: string; kind: Kind; blurb: string }
+type Kind = "SECTIONS" | "FAQ" | "STRUCTURED";
 const PAGES: PageInfo[] = [
     { slug: "faq", title: "FAQs", kind: "FAQ", blurb: "Questions and answers, in groups" },
     { slug: "terms-of-service", title: "Terms of Service", kind: "SECTIONS", blurb: "Numbered sections of text" },
     { slug: "privacy-policy", title: "Privacy Policy", kind: "SECTIONS", blurb: "Numbered sections of text" },
     { slug: "returns-and-exchanges", title: "Returns & Exchanges", kind: "SECTIONS", blurb: "Numbered sections of text" },
+    ...STRUCTURED.map((d): PageInfo => ({ slug: d.slug, title: d.title, kind: "STRUCTURED", blurb: d.blurb })),
 ];
+const defOf = (slug: string): StructuredDef => STRUCTURED.find((d) => d.slug === slug)!;
 
 // ---------------------------------------------------------------- the draft being edited
 
 interface SectionRow { key: number; title: string; body: string }
 interface ItemRow { key: number; question: string; answer: string }
 interface GroupRow { key: number; title: string; items: ItemRow[] }
-interface Draft { sections: SectionRow[]; groups: GroupRow[]; footer: string; dates: string }
+interface Draft { sections: SectionRow[]; groups: GroupRow[]; footer: string; dates: string; fields: Record<string, string>; lists: Record<string, SectionRow[]> }
 
 let keys = 1;
 const k = () => keys++;
 
 /** The text built into the site, as a draft, so an unedited page opens ready to change instead of empty. */
+function structuredDraft(def: StructuredDef, fields: Record<string, string> | undefined, lists: Record<string, { title: string; body: string }[]> | undefined): Draft {
+    // Anything the saved page does not have yet starts from the built-in text, so the editor never opens with a gap.
+    return {
+        sections: [], groups: [], footer: "", dates: "",
+        fields: { ...def.fields, ...(fields ?? {}) },
+        lists: Object.fromEntries(Object.entries(def.lists).map(([key, items]) => [key, (lists && key in lists ? lists[key] : items).map((i) => ({ key: k(), title: i.title, body: i.body }))])),
+    };
+}
+
 function builtIn(slug: string): Draft {
-    if (slug === "faq") return { sections: [], footer: "", dates: "", groups: FAQ.map((g) => ({ key: k(), title: g.title, items: g.items.map((i) => ({ key: k(), question: i.q, answer: i.a })) })) };
+    if (STRUCTURED.some((d) => d.slug === slug)) return structuredDraft(defOf(slug), undefined, undefined);
+    if (slug === "faq") return { sections: [], footer: "", dates: "", fields: {}, lists: {}, groups: FAQ.map((g) => ({ key: k(), title: g.title, items: g.items.map((i) => ({ key: k(), question: i.q, answer: i.a })) })) };
     const [sections, footer, dates] = slug === "terms-of-service" ? [TERMS, TERMS_FOOTER, TERMS_DATES] : slug === "privacy-policy" ? [PRIVACY, PRIVACY_FOOTER, PRIVACY_DATES] : [RETURNS, RETURNS_FOOTER, RETURNS_DATES];
-    return { groups: [], footer: footer.join("\n"), dates: dates.join("\n"), sections: sections.map((s) => ({ key: k(), title: s.title, body: blocksToText(s.blocks) })) };
+    return { groups: [], fields: {}, lists: {}, footer: footer.join("\n"), dates: dates.join("\n"), sections: sections.map((s) => ({ key: k(), title: s.title, body: blocksToText(s.blocks) })) };
 }
 function fromSaved(p: SavedPage): Draft {
+    if (p.kind === "STRUCTURED") return structuredDraft(defOf(p.slug), p.fields, p.lists);
     return {
+        fields: {}, lists: {},
         sections: p.sections.map((s) => ({ key: k(), title: s.title, body: s.body })),
         groups: p.groups.map((g) => ({ key: k(), title: g.title, items: g.items.map((i) => ({ key: k(), question: i.question, answer: i.answer })) })),
         footer: p.footer.join("\n"), dates: p.dates.join("\n"),
     };
 }
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
-function toBody(kind: "SECTIONS" | "FAQ", d: Draft): SavePageBody {
+function toBody(kind: Kind, d: Draft): SavePageBody {
+    if (kind === "STRUCTURED") return { fields: Object.fromEntries(Object.entries(d.fields).map(([key, v]) => [key, v.trim()])), lists: Object.fromEntries(Object.entries(d.lists).map(([key, items]) => [key, items.map((i) => ({ title: i.title.trim(), body: i.body.trim() }))])) };
     return kind === "FAQ"
         ? { groups: d.groups.map((g) => ({ title: g.title.trim(), items: g.items.map((i) => ({ question: i.question.trim(), answer: i.answer.trim() })) })) }
         : { sections: d.sections.map((s) => ({ title: s.title.trim(), body: s.body.trim() })), footer: lines(d.footer), dates: lines(d.dates) };
 }
-const snapshot = (d: Draft) => JSON.stringify({ ...d, sections: d.sections.map((s) => ({ ...s, key: 0 })), groups: d.groups.map((g) => ({ ...g, key: 0, items: g.items.map((i) => ({ ...i, key: 0 })) })) });
+const snapshot = (d: Draft) => JSON.stringify({ ...d, lists: Object.fromEntries(Object.entries(d.lists).map(([key, items]) => [key, items.map((i) => ({ ...i, key: 0 }))])), sections: d.sections.map((s) => ({ ...s, key: 0 })), groups: d.groups.map((g) => ({ ...g, key: 0, items: g.items.map((i) => ({ ...i, key: 0 })) })) });
 
 /** The first thing wrong with the draft, or null. */
-function problem(kind: "SECTIONS" | "FAQ", d: Draft): string | null {
+function problem(kind: Kind, d: Draft, slug: string): string | null {
+    if (kind === "STRUCTURED") {
+        const def = defOf(slug);
+        for (const f of def.groups.flatMap((g) => g.fields)) {
+            const v = (d.fields[f.key] ?? "").trim();
+            if (f.type === "image" && v && !((v.startsWith("/") && !v.startsWith("//")) || /^https:\/\//i.test(v))) return `${f.label}: a picture address starts with / (a picture on your site) or https://.`;
+            if (f.key === "email" && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return "The email address doesn't look right.";
+            const bad = f.type === "image" ? null : linkProblem(v);
+            if (bad) return `${f.label}: ${bad}`;
+        }
+        for (const l of def.groups.flatMap((g) => (g.list ? [g.list] : []))) {
+            for (const [n, i] of (d.lists[l.key] ?? []).entries()) {
+                if (!i.title.trim() && !i.body.trim()) return `${l.itemName} ${n + 1} is empty. Fill it in or remove it.`;
+                const bad = linkProblem(i.body);
+                if (bad) return `${l.itemName} ${n + 1}: ${bad}`;
+            }
+        }
+        return null;
+    }
     if (kind === "SECTIONS") {
         if (!d.sections.length) return "Add at least one section.";
         for (const [n, s] of d.sections.entries()) {
@@ -96,6 +133,14 @@ const Arrows = ({ i, count, onMove }: { i: number; count: number; onMove: (by: -
 
 // ---------------------------------------------------------------- one page's editor
 
+/** One field of a fixed-layout page: a picture, a line, a paragraph box, or several short lines. */
+function FieldEditor({ def, value, onChange }: { def: FieldDef; value: string; onChange: (v: string) => void }) {
+    if (def.type === "image") return <ImageField label={def.label} value={value} onChange={onChange} />;
+    if (def.type === "line") return <Labelled label={def.label} hint={def.hint}><input className={inputCls} value={value} maxLength={500} onChange={(e) => onChange(e.target.value)} /></Labelled>;
+    return <Labelled label={def.label} hint={def.hint}><textarea className={`${inputCls} ${def.type === "text" ? "leading-6" : ""}`} rows={def.type === "lines" ? 3 : Math.min(18, Math.max(6, value.split("\n").length + 3))} value={value} maxLength={5000} onChange={(e) => onChange(e.target.value)} /></Labelled>;
+}
+
+
 function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; saved: SavedPage | undefined; onSaved: (p: SavedPage) => void; onReverted: () => void; onBack: () => void }) {
     const { token, unauthorized } = useAdminData();
     const [draft, setDraft] = useState<Draft>(() => (saved ? fromSaved(saved) : builtIn(info.slug)));
@@ -107,7 +152,7 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
     // An unedited page opens on the site's own text; it only becomes the shop's version once saved.
     const usingBuiltIn = !saved;
     const dirty = snapshot(draft) !== baseline;
-    const issue = useMemo(() => problem(info.kind, draft), [info.kind, draft]);
+    const issue = useMemo(() => problem(info.kind, draft, info.slug), [info.kind, draft, info.slug]);
 
     useEffect(() => {
         setUnsaved(dirty);
@@ -154,7 +199,7 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
 
     return (
         <div>
-            <PageHead title={info.title} subtitle={info.kind === "FAQ" ? "Questions and answers shoppers read on the FAQ page." : "Sections shoppers read on this page. They are numbered automatically."}>
+            <PageHead title={info.title} subtitle={info.kind === "FAQ" ? "Questions and answers shoppers read on the FAQ page." : info.kind === "STRUCTURED" ? "The words and pictures of this page. The layout stays as designed." : "Sections shoppers read on this page. They are numbered automatically."}>
                 <a className={btn} href={`/pages/${info.slug}`} target="_blank" rel="noreferrer">View live page</a>
                 <button className={btn} onClick={discard} disabled={busy || !dirty}>Discard changes</button>
                 <button className={btnSolid} onClick={() => void save()} disabled={!dirty || !!issue || busy}>{busy ? "Saving..." : "Save page"}</button>
@@ -167,7 +212,44 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                 {error && <Notice tone="error">{error}</Notice>}
                 {issue && <Notice tone="warn">{issue}</Notice>}
 
-                {info.kind === "SECTIONS" ? (
+                {info.kind === "STRUCTURED" ? (
+                    <>
+                        {defOf(info.slug).groups.map((g) => (
+                            <Card key={g.title} title={g.title}>
+                                <div className="grid gap-4 p-5">
+                                    {g.fields.map((f) => <FieldEditor key={f.key} def={f} value={draft.fields[f.key] ?? ""} onChange={(v) => change((d) => ({ ...d, fields: { ...d.fields, [f.key]: v } }))} />)}
+                                    {g.list && (() => {
+                                        const l = g.list;
+                                        const items = draft.lists[l.key] ?? [];
+                                        const setItems = (fn: (xs: SectionRow[]) => SectionRow[]) => change((d) => ({ ...d, lists: { ...d.lists, [l.key]: fn(d.lists[l.key] ?? []) } }));
+                                        return (
+                                            <div className="space-y-4 border-t border-[var(--a-border-soft)] pt-4">
+                                                <span className="block text-[11px] uppercase tracking-wide text-black/45">{l.label}</span>
+                                                {items.map((it, n) => (
+                                                    <div key={it.key} className="border border-[var(--a-border)] p-4">
+                                                        <div className="mb-3 flex items-center justify-between gap-3">
+                                                            <span className="text-[11px] uppercase tracking-wide text-black/45">{l.itemName} {n + 1}</span>
+                                                            <span className="flex gap-2">
+                                                                <Arrows i={n} count={items.length} onMove={(by) => setItems((xs) => swap(xs, n, by))} />
+                                                                <button className={btnDanger} onClick={() => setItems((xs) => xs.filter((x) => x.key !== it.key))}>Remove</button>
+                                                            </span>
+                                                        </div>
+                                                        <div className="grid gap-3">
+                                                            {l.titled && <Labelled label={l.titleLabel ?? "Title"}><input className={inputCls} value={it.title} maxLength={200} onChange={(e) => setItems((xs) => xs.map((x) => (x.key === it.key ? { ...x, title: e.target.value } : x)))} /></Labelled>}
+                                                            <Labelled label={l.bodyLabel}><textarea className={inputCls} rows={3} value={it.body} maxLength={2000} onChange={(e) => setItems((xs) => xs.map((x) => (x.key === it.key ? { ...x, body: e.target.value } : x)))} /></Labelled>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                                <button className={btn} onClick={() => setItems((xs) => [...xs, { key: k(), title: "", body: "" }])}>{l.addLabel}</button>
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+                            </Card>
+                        ))}
+                        <Notice>Emptying a heading, a paragraph or a picture leaves it out of the page.</Notice>
+                    </>
+                ) : info.kind === "SECTIONS" ? (
                     <>
                         {draft.sections.map((s, i) => (
                             <Card key={s.key} title={`${i + 1}. ${s.title.trim() || "New section"}`}

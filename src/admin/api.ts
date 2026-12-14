@@ -582,6 +582,8 @@ export interface SavePageBody {
     groups?: { title: string; items: { question: string; answer: string }[] }[];
     footer?: string[];
     dates?: string[];
+    fields?: Record<string, string>;
+    lists?: Record<string, { title: string; body: string }[]>;
 }
 
 export function saveSavedPage(token: string, slug: string, body: SavePageBody): Promise<SavedPage> {

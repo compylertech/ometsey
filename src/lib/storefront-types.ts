@@ -419,8 +419,11 @@ export interface Popup {
 /** A written page the shop has edited (FAQ, Terms, Privacy, Returns). Text is plain: blank line = new paragraph, "- " = list, "## " = sub-heading, [words](/page) = link. */
 export interface SavedPage {
     slug: string;
-    kind: "SECTIONS" | "FAQ";
+    kind: "SECTIONS" | "FAQ" | "STRUCTURED";
     sections: { title: string; body: string }[];
+    /** STRUCTURED pages (About, Partnerships): the text and pictures of the fixed layout, and its repeating cards. */
+    fields?: Record<string, string>;
+    lists?: Record<string, { title: string; body: string }[]>;
     groups: { title: string; items: { question: string; answer: string }[] }[];
     footer: string[];
     dates: string[];

@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom"
 import { PageShell } from "@/components/Form"
+import { Lines, Paras } from "@/components/PageText"
+import { ABOUT } from "@/lib/page-defaults"
+import { useStructuredPage } from "@/lib/use-saved-page"
 
 // Copy as published on ometsey.com/about-us.
 const STATEMENTS = [
@@ -91,84 +94,85 @@ const heading2 = "mb-6 text-[12px] font-normal uppercase tracking-[0.3em]";
 const lead = "text-[26px] font-light leading-10 md:text-[30px]";
 const copy = "space-y-5 text-[14px] leading-7";
 
-/** The About page as currently published: bands of colour and pictures, so it reads as a story, not a column of text. */
+/**
+ * The About page: bands of colour and pictures, so it reads as a story, not a column of text. The layout is fixed; the words and
+ * pictures come from what the shop saved in its admin (Pages), and from the text built into ABOUT until then. A field the shop
+ * has emptied is left out.
+ */
 export function About() {
+    const c = useStructuredPage(ABOUT);
+    if (!c) return <h1 className="px-5 pt-6 text-[18px] font-normal uppercase lg:px-6">About Ometsey</h1>;
+    const t = c.text;
+    const commitments = c.list("commitments");
     return (
         <>
             <h1 className="px-5 pt-6 text-[18px] font-normal uppercase lg:px-6">About Ometsey</h1>
 
-            <section className="px-5 py-16 lg:px-6 lg:py-24">
-                <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2 md:gap-20">
-                    <img src="/images/about/brand.jpg" alt="OMETSEY" className="mx-auto w-full max-w-[520px]" />
-                    <div>
-                        <p className="m-0 text-[40px] font-light leading-[1.15] tracking-wide text-brand md:text-[52px]">Classic.<br />Elegant.<br />Graceful.</p>
-                        <div className={`${copy} mt-10 text-black/70`}>
-                            <p>OMETSEY is a contemporary womenswear brand founded in 2017 by Darkwaa Edna in Ghana, West Africa. Rooted in a philosophy of timeless elegance and modern sophistication, the brand creates thoughtfully designed pieces that celebrate the individuality, confidence and strength of the modern woman.</p>
-                            <p>Defined by clean cuts, refined silhouettes, impeccable finishes and distinctive details with a minimal twist, Ometsey brings together classic sensibilities and contemporary design. Each piece is thoughtfully considered, crafted with carefully selected fabrics and an appreciation for quality, versatility and enduring style.</p>
-                            <p>Our design philosophy is centred on creating clothing that transcends fleeting trends. We believe in pieces that work effortlessly across occasions, transition seamlessly through the day and remain relevant season after season. From understated wardrobe essentials to distinctive statement creations, every design is an expression of refined simplicity and considered elegance.</p>
+            {(t("introImage") || t("tagline") || t("introText")) && (
+                <section className="px-5 py-16 lg:px-6 lg:py-24">
+                    <div className="mx-auto grid max-w-6xl items-center gap-12 md:grid-cols-2 md:gap-20">
+                        {t("introImage") && <img src={t("introImage")} alt="OMETSEY" className="mx-auto w-full max-w-[520px]" />}
+                        <div>
+                            {t("tagline") && <p className="m-0 text-[40px] font-light leading-[1.15] tracking-wide text-brand md:text-[52px]"><Lines text={t("tagline")} /></p>}
+                            {t("introText") && <div className={`${copy} mt-10 text-black/70`}><Paras text={t("introText")} /></div>}
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            )}
 
-            <section className="bg-[#f1ebdf] px-5 py-16 lg:px-6 lg:py-24">
-                <div className="mx-auto grid max-w-5xl items-center gap-12 md:grid-cols-[280px_1fr] md:gap-20">
-                    <figure className="m-0 flex flex-col items-center md:items-start">
-                        <img src="/images/about/portrait.jpg" alt="Darkwaa Edna" className="w-60 md:w-full" />
-                        <figcaption className="mt-5 text-[13px] uppercase tracking-[0.08em]">Darkwaa Edna</figcaption>
-                        <p className="m-0 mt-1 text-[12px] text-black/60">Founder / Creative Director</p>
-                    </figure>
-                    <div>
-                        <h2 className={heading2}>The meaning behind the name</h2>
-                        <p className={`${lead} m-0 mb-8`}>Ometsey is more than a name; it is an identity and a philosophy.</p>
-                        <div className={`${copy} text-black/70`}>
-                            <p>The name is the local name of our founder, Edna, traditionally given to firstborn girls within the Ga-Adangbe tribe of Ghana. Firstborns are associated with leadership, guidance, nurturing and strength. They are regarded as mentors, guardians and dependable pillars for those around them.</p>
-                            <p>These qualities form the foundation of the brand and inspire the woman Ometsey represents: a woman of substance, meaning and purpose. A woman who leads with confidence, embraces her individuality and expresses herself with intention.</p>
+            {(t("portraitImage") || t("nameHeading") || t("nameLead") || t("nameText")) && (
+                <section className="bg-[#f1ebdf] px-5 py-16 lg:px-6 lg:py-24">
+                    <div className="mx-auto grid max-w-5xl items-center gap-12 md:grid-cols-[280px_1fr] md:gap-20">
+                        <figure className="m-0 flex flex-col items-center md:items-start">
+                            {t("portraitImage") && <img src={t("portraitImage")} alt={t("founderName") || "Founder"} className="w-60 md:w-full" />}
+                            {t("founderName") && <figcaption className="mt-5 text-[13px] uppercase tracking-[0.08em]">{t("founderName")}</figcaption>}
+                            {t("founderRole") && <p className="m-0 mt-1 text-[12px] text-black/60">{t("founderRole")}</p>}
+                        </figure>
+                        <div>
+                            {t("nameHeading") && <h2 className={heading2}>{t("nameHeading")}</h2>}
+                            {t("nameLead") && <p className={`${lead} m-0 mb-8`}>{t("nameLead")}</p>}
+                            {t("nameText") && <div className={`${copy} text-black/70`}><Paras text={t("nameText")} /></div>}
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
+            )}
 
-            <section className="px-5 py-20 text-center lg:px-6 lg:py-28">
-                <h2 className={heading2}>Our design philosophy</h2>
-                <p className={`${lead} mx-auto m-0 max-w-4xl`}>At Ometsey, we believe that true style is not defined by trends but by individuality, confidence and the ability to make a lasting impression.</p>
-                <div className={`${copy} mx-auto mt-14 grid max-w-4xl gap-x-16 gap-y-5 space-y-0 text-left text-black/70 md:grid-cols-2`}>
-                    <p>Our aesthetic is an interplay of classic elegance and modern sophistication, expressed through clean cuts, considered proportions, carefully selected fabrics and rare details. We embrace simplicity without overlooking distinction, creating pieces that are subtle yet elevated, bold yet minimal.</p>
-                    <p>Our collections are designed with versatility at their core, offering a thoughtful balance of everyday refinement and occasion-worthy elegance.</p>
-                </div>
-            </section>
+            {(t("philosophyHeading") || t("philosophyLead") || t("philosophyText")) && (
+                <section className="px-5 py-20 text-center lg:px-6 lg:py-28">
+                    {t("philosophyHeading") && <h2 className={heading2}>{t("philosophyHeading")}</h2>}
+                    {t("philosophyLead") && <p className={`${lead} mx-auto m-0 max-w-4xl`}>{t("philosophyLead")}</p>}
+                    {t("philosophyText") && <div className={`${copy} mx-auto mt-14 grid max-w-4xl gap-x-16 gap-y-5 space-y-0 text-left text-black/70 md:grid-cols-2`}><Paras text={t("philosophyText")} /></div>}
+                </section>
+            )}
 
-            <section className="bg-brand px-5 py-20 text-center text-white lg:px-6 lg:py-28">
-                <h2 className={`${heading2} text-white/70`}>The Ometsey woman</h2>
-                <p className={`${lead} mx-auto m-0 max-w-3xl`}>She is confident, intentional and unapologetically herself.</p>
-                <div className={`${copy} mx-auto mt-10 max-w-3xl text-white/80`}>
-                    <p>She understands that style is a reflection of who she is, not simply what she wears. She values quality over excess, substance over trends and individuality over convention.</p>
-                    <p>She is a leader, a nurturer, a visionary and a woman of influence. She moves with grace, carries herself with confidence and makes her presence felt without needing to announce it.</p>
-                </div>
-                <p className="m-0 mt-14 text-[22px] font-light uppercase tracking-[0.25em] md:text-[28px]">She is the Ometsey woman.</p>
-            </section>
+            {(t("womanHeading") || t("womanLead") || t("womanText") || t("womanClosing")) && (
+                <section className="bg-brand px-5 py-20 text-center text-white lg:px-6 lg:py-28">
+                    {t("womanHeading") && <h2 className={`${heading2} text-white/70`}>{t("womanHeading")}</h2>}
+                    {t("womanLead") && <p className={`${lead} mx-auto m-0 max-w-3xl`}>{t("womanLead")}</p>}
+                    {t("womanText") && <div className={`${copy} mx-auto mt-10 max-w-3xl text-white/80`}><Paras text={t("womanText")} /></div>}
+                    {t("womanClosing") && <p className="m-0 mt-14 text-[22px] font-light uppercase tracking-[0.25em] md:text-[28px]">{t("womanClosing")}</p>}
+                </section>
+            )}
 
-            <section className="px-5 py-20 lg:px-6 lg:py-28">
-                <h2 className={`${heading2} text-center`}>Our commitment</h2>
-                <div className="mx-auto mt-12 grid max-w-6xl gap-10 md:grid-cols-3">
-                    {[
-                        "We are committed to creating meaningful fashion through thoughtful design, quality craftsmanship and an appreciation for the details that make each piece distinctive.",
-                        "Proudly rooted in Ghana, we draw inspiration from our cultural heritage while embracing a contemporary design language that speaks to the modern woman, wherever she may be.",
-                        "Our ambition is to create a lasting wardrobe of versatile, timeless pieces that women return to, cherish and wear with confidence for years to come.",
-                    ].map((text, n) => (
-                        <div key={n} className="border-t border-black/30 pt-6">
-                            <p className="m-0 mb-4 text-[34px] font-light text-brand">0{n + 1}</p>
-                            <p className="m-0 text-[14px] leading-7 text-black/70">{text}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
+            {(t("commitmentHeading") || commitments.length > 0) && (
+                <section className="px-5 py-20 lg:px-6 lg:py-28">
+                    {t("commitmentHeading") && <h2 className={`${heading2} text-center`}>{t("commitmentHeading")}</h2>}
+                    <div className="mx-auto mt-12 grid max-w-6xl gap-10 md:grid-cols-3">
+                        {commitments.map((item, n) => (
+                            <div key={n} className="border-t border-black/30 pt-6">
+                                <p className="m-0 mb-4 text-[34px] font-light text-brand">0{n + 1}</p>
+                                <p className="m-0 text-[14px] leading-7 text-black/70">{item.body}</p>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            )}
 
-            <section className="bg-[#f1ebdf] px-5 py-16 text-center lg:px-6">
-                <p className="mx-auto m-0 max-w-4xl text-[15px] uppercase leading-8 tracking-[0.18em] md:text-[18px]">
-                    OMETSEY — For the woman of substance leading in style and living in purpose.
-                </p>
-            </section>
+            {t("closingLine") && (
+                <section className="bg-[#f1ebdf] px-5 py-16 text-center lg:px-6">
+                    <p className="mx-auto m-0 max-w-4xl text-[15px] uppercase leading-8 tracking-[0.18em] md:text-[18px]">{t("closingLine")}</p>
+                </section>
+            )}
         </>
     );
 }

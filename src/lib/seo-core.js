@@ -41,11 +41,11 @@ export const PAGES = {
     "/pages/privacy-policy": { title: "Privacy Policy", description: "How Ometsey collects, uses and protects your personal information, and the choices you have." },
     "/pages/shipping-and-delivery": { title: "Shipping & Delivery", description: "How Ometsey ships worldwide from Ghana: delivery charges, customs and duties, tracking and delays." },
     "/pages/returns-and-exchanges": { title: "Returns & Exchanges", description: "How returns, exchanges and alterations work at Ometsey, including the return window and what cannot be returned." },
+    "/join": { title: "Join the List", description: "Join the Ometsey list for early access to new collections, private offers and notes from the atelier, and get 10% off your first order.", image: "https://res.cloudinary.com/dm42zhzrf/image/upload/f_jpg,q_auto,c_fill,g_auto,w_1200,h_630/v1796056874/uploads/pblfayrigg2tgix0kkq3.jpg" },
     // Private or one-off screens: never listed.
     "/cart": { title: "Shopping Bag", description: "Your Ometsey shopping bag.", noindex: true },
     "/checkout": { title: "Checkout", description: "Complete your Ometsey order.", noindex: true },
     "/order-status": { title: "Order Status", description: "The status of your Ometsey order.", noindex: true },
-    "/join": { title: "Join the List", description: "Sign up for news, early access and private offers from Ometsey.", noindex: true },
     "/confirm-subscription": { title: "Mailing List", description: "Confirm your Ometsey mailing list sign-up.", noindex: true },
     "/unsubscribe": { title: "Unsubscribe", description: "Unsubscribe from Ometsey news and offers.", noindex: true },
     "/reset-password": { title: "Reset Password", description: "Choose a new Ometsey password.", noindex: true },
@@ -58,7 +58,7 @@ export const PAGES = {
 export const HIDDEN_COLLECTIONS = ["amal-set", "2023-capsule-collection", "modern-retro-2"];
 
 /** Paths a crawler should be told to stay away from. */
-export const BLOCKED_PATHS = ["/join", "/cart", "/checkout", "/order-status", "/reset-password", "/verify-email", "/pages/my-account", "/admin"];
+export const BLOCKED_PATHS = ["/cart", "/checkout", "/order-status", "/reset-password", "/verify-email", "/pages/my-account", "/admin"];
 
 /** A collection page with no wording of its own gets a sentence built from its name. */
 export function collectionPage(handle, name) {

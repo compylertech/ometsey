@@ -146,9 +146,8 @@ function toSavedPage(info: PageInfo, d: Draft): SavedPage {
  * The real storefront page in a frame, showing the draft as typed (nothing is saved). The page asks for the draft when it
  * has loaded, and is sent it again whenever it changes. Only this site's own pages are talked to.
  */
-function PagePreview({ info, page }: { info: PageInfo; page: SavedPage }) {
+function PagePreview({ info, page, phone }: { info: PageInfo; page: SavedPage; phone: boolean }) {
     const frame = useRef<HTMLIFrameElement>(null);
-    const [phone, setPhone] = useState(false);
     const send = useCallback(() => { frame.current?.contentWindow?.postMessage({ type: PREVIEW_TYPE, slug: info.slug, page }, window.location.origin); }, [info.slug, page]);
     useEffect(() => { const t = window.setTimeout(send, 120); return () => window.clearTimeout(t); }, [send]);
     useEffect(() => {
@@ -157,21 +156,23 @@ function PagePreview({ info, page }: { info: PageInfo; page: SavedPage }) {
         return () => window.removeEventListener("message", onMessage);
     }, [send, info.slug]);
     return (
-        <div>
-            <div className="mb-3 flex items-center justify-between gap-3">
-                <div role="group" aria-label="Preview size" className="flex border border-[var(--a-border)] bg-white">
-                    <button className={`a-seg grid place-items-center !px-3 ${!phone ? "is-active" : ""}`} aria-pressed={!phone} aria-label="Desktop" title="Desktop" onClick={() => setPhone(false)}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4" /></svg>
-                    </button>
-                    <button className={`a-seg grid place-items-center !px-3 ${phone ? "is-active" : ""}`} aria-pressed={phone} aria-label="Phone" title="Phone" onClick={() => setPhone(true)}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" /><path d="M11 18.5h2" /></svg>
-                    </button>
-                </div>
-                <a className={btn} href={`/pages/${info.slug}`} target="_blank" rel="noreferrer">Open the live page</a>
-            </div>
-            <div className="flex justify-center bg-black/10 p-4">
-                <iframe ref={frame} onLoad={send} src={`/pages/${info.slug}?preview=1`} title={`Preview of ${info.title}`} className="border border-[var(--a-border)] bg-white" style={{ width: phone ? 390 : "100%", maxWidth: "100%", height: "78vh" }} />
-            </div>
+        <div className="flex justify-center bg-black/10 p-4">
+            <iframe ref={frame} onLoad={send} src={`/pages/${info.slug}?preview=1`} title={`Preview of ${info.title}`} className="border border-[var(--a-border)] bg-white" style={{ width: phone ? 390 : "100%", maxWidth: "100%", height: "78vh" }} />
+        </div>
+    );
+}
+
+/** Desktop and phone icons that set the width the preview is shown at. */
+function SizeSwitch({ phone, onChange }: { phone: boolean; onChange: (phone: boolean) => void }) {
+    const icon = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+    return (
+        <div role="group" aria-label="Preview size" className="flex border border-[var(--a-border)] bg-white">
+            <button className={`a-seg grid place-items-center !px-3 ${!phone ? "is-active" : ""}`} aria-pressed={!phone} aria-label="Desktop" title="Desktop" onClick={() => onChange(false)}>
+                <svg {...icon}><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4" /></svg>
+            </button>
+            <button className={`a-seg grid place-items-center !px-3 ${phone ? "is-active" : ""}`} aria-pressed={phone} aria-label="Phone" title="Phone" onClick={() => onChange(true)}>
+                <svg {...icon}><rect x="7" y="2.5" width="10" height="19" /><path d="M11 18.5h2" /></svg>
+            </button>
         </div>
     );
 }
@@ -197,6 +198,7 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
     // An unedited page opens on the site's own text; it only becomes the shop's version once saved.
     const usingBuiltIn = !saved;
     const [mode, setMode] = useState<"edit" | "preview">("edit");
+    const [phone, setPhone] = useState(false);
     const previewPage = useMemo(() => toSavedPage(info, draft), [info, draft]);
     const dirty = snapshot(draft) !== baseline;
     const issue = useMemo(() => problem(info.kind, draft, info.slug), [info.kind, draft, info.slug]);
@@ -254,9 +256,12 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
             <div className="space-y-6 text-[13px]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <button className="a-link" onClick={onBack}>← All pages</button>
-                    <div role="group" aria-label="Edit or preview" className="flex border border-[var(--a-border)] bg-white">
-                        <button className={`a-seg ${mode === "edit" ? "is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>Edit</button>
-                        <button className={`a-seg ${mode === "preview" ? "is-active" : ""}`} aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>Preview</button>
+                    <div className="flex items-center gap-3">
+                        {mode === "preview" && <SizeSwitch phone={phone} onChange={setPhone} />}
+                        <div role="group" aria-label="Edit or preview" className="flex border border-[var(--a-border)] bg-white">
+                            <button className={`a-seg ${mode === "edit" ? "is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>Edit</button>
+                            <button className={`a-seg ${mode === "preview" ? "is-active" : ""}`} aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>Preview</button>
+                        </div>
                     </div>
                 </div>
                 {done && <Notice>{done}</Notice>}
@@ -264,7 +269,7 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                 {issue && <Notice tone="warn">{issue}</Notice>}
                 {mode === "preview" && <>
                     <Notice>This is the page as shoppers will see it, with what you have typed so far{dirty ? " (not saved yet)" : ""}. Go back to <b>Edit</b> to change it.</Notice>
-                    <PagePreview info={info} page={previewPage} />
+                    <PagePreview info={info} page={previewPage} phone={phone} />
                 </>}
                 {mode === "edit" && <>
                 {usingBuiltIn && !done && <Notice>You are looking at the text built into the website. Change what you like and press <b>Save page</b>: from then on the page shows your version. Nothing changes for shoppers until you save.</Notice>}

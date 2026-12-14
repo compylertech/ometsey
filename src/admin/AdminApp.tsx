@@ -1,7 +1,7 @@
 // global imports
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes } from "react-router-dom";
 
 // local imports
 import "./admin.css";
@@ -12,8 +12,8 @@ import { ADMIN } from "./model";
 import { useAdminLayout, useAdminTheme } from "./theme";
 import { fetchPaystackSettings } from "./api";
 import { usePaymentMode } from "./paymentMode";
-import { confirmLeave } from "./unsavedChanges";
-import { Icons, Notice, inputCls } from "./ui";
+import { Notice, inputCls } from "./ui";
+import { Sidebar } from "./Sidebar";
 import { Customers } from "./pages/Customers";
 import { Discounts } from "./pages/Discounts";
 import { Emails } from "./pages/emails/Emails";
@@ -26,20 +26,6 @@ import { Settings } from "./pages/Settings";
 import { Popups } from "./pages/Popups";
 import { Shipping } from "./pages/Shipping";
 import type { AdminSession } from "./types";
-
-const NAV = [
-    { to: ADMIN, label: "Overview", end: true, icon: Icons.overview },
-    { to: `${ADMIN}/orders`, label: "Orders", icon: Icons.orders },
-    { to: `${ADMIN}/products`, label: "Products", icon: Icons.products },
-    { to: `${ADMIN}/inventory`, label: "Inventory", icon: Icons.inventory },
-    { to: `${ADMIN}/customers`, label: "Customers", icon: Icons.customers },
-    { to: `${ADMIN}/emails`, label: "Emails", icon: Icons.emails },
-    { to: `${ADMIN}/discounts`, label: "Discounts", icon: Icons.discounts },
-    { to: `${ADMIN}/gift-cards`, label: "Gift cards", icon: Icons.gift },
-    { to: `${ADMIN}/shipping`, label: "Shipping", icon: Icons.shipping },
-    { to: `${ADMIN}/popups`, label: "Pop-ups", icon: Icons.popup },
-    { to: `${ADMIN}/settings`, label: "Settings", icon: Icons.settings },
-];
 
 /**
  * Reads which Paystack keys are in use and, while the TEST keys are, says so across the top of every page.
@@ -125,8 +111,8 @@ function LoginPanel({ onSignedIn }: { onSignedIn: (s: AdminSession) => void }) {
 export default function AdminApp() {
     const [session, setSession] = useState<AdminSession | null>(() => loadSession());
     const theme = useAdminTheme((t) => t.theme);
-    const { collapsed, toggle } = useAdminLayout();
-
+    const { collapsed } = useAdminLayout();
+    
     useEffect(() => {
         const previous = document.title;
         document.title = `${BRAND.name} Admin`;
@@ -142,9 +128,6 @@ export default function AdminApp() {
         setSession(null);
     }, []);
 
-    // Labels hide only on desktop: the mobile top bar always shows them.
-    const hide = collapsed ? "md:hidden" : "";
-
     return (
         <div className="admin" data-admin-theme={theme}>
             {!session ? (
@@ -153,42 +136,7 @@ export default function AdminApp() {
                 <AdminDataProvider token={session.token} onUnauthorized={signOut}>
                     <TestModeBanner token={session.token} />
                     <div className={`min-h-screen bg-[var(--a-bg)] md:grid md:transition-[grid-template-columns] md:duration-200 ${collapsed ? "md:grid-cols-[72px_1fr]" : "md:grid-cols-[236px_1fr]"}`}>
-                        <aside className="bg-[var(--a-side)] text-white md:sticky md:top-[var(--a-banner-h,0px)] md:flex md:h-[calc(100vh-var(--a-banner-h,0px))] md:flex-col md:overflow-hidden">
-                            <div className={`flex items-center justify-between px-5 pt-5 md:block md:pt-7 ${collapsed ? "md:flex md:justify-center md:px-0" : ""}`}>
-                                <Link to={ADMIN} aria-label={`${BRAND.name} Admin`} className="flex items-center gap-3">
-                                    <img src={BRAND.logo} alt={BRAND.name} className={`h-10 w-auto md:h-11 ${hide}`} style={{ filter: "var(--a-logo-on-dark)" }} />
-                                    {collapsed && (
-                                        <span className="hidden h-9 w-9 overflow-hidden md:block">
-                                            <img src={BRAND.logo} alt={BRAND.name} className="h-9 max-w-none" style={{ filter: "var(--a-logo-on-dark)" }} />
-                                        </span>
-                                    )}
-                                </Link>
-                                <p className={`m-0 text-[11px] uppercase tracking-[0.2em] text-white/40 md:mt-1 ${hide}`}>Admin</p>
-                            </div>
-                            <nav className="flex gap-1 overflow-x-auto px-3 py-4 md:mt-4 md:flex-1 md:flex-col md:overflow-x-visible">
-                                {NAV.map((n) => (
-                                    <NavLink key={n.to} to={n.to} end={n.end} title={collapsed ? n.label : undefined} aria-label={n.label}
-                                        onClick={(e) => { if (!confirmLeave()) e.preventDefault(); }}
-                                        className={({ isActive }) => `a-nav ${isActive ? "is-active" : ""} ${collapsed ? "md:justify-center md:px-0!" : ""}`}>
-                                        <span className="a-nav-icon">{n.icon}</span><span className={hide}>{n.label}</span>
-                                    </NavLink>
-                                ))}
-                            </nav>
-                            <div className="hidden border-t border-white/10 md:block">
-                                <div className={`p-5 ${collapsed ? "md:hidden" : ""}`}>
-                                    <p className="m-0 truncate text-[11.5px] leading-4 text-white/45" title={session.email}>Signed in as {session.email}</p>
-                                    <div className="mt-3 flex items-center gap-4 text-[12px]">
-                                        <button onClick={signOut} className="text-white/70 hover:text-white">Sign out</button>
-                                        <Link to="/" className="text-white/70 hover:text-white">View storefront</Link>
-                                    </div>
-                                </div>
-                                <button onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : undefined}
-                                    className={`a-side-btn ${collapsed ? "justify-center px-0!" : ""}`}>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={collapsed ? "rotate-180" : ""}><path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" /></svg>
-                                    {!collapsed && "Collapse"}
-                                </button>
-                            </div>
-                        </aside>
+                        <Sidebar email={session.email} token={session.token} onSignOut={signOut} />
                         <main className="min-w-0 px-5 py-8 md:px-10 md:py-10">
                             <div className="mx-auto max-w-[1180px]">
                                 <Routes>

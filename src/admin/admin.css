@@ -137,3 +137,13 @@
 }
 .admin .a-group:hover { border-color: rgb(0 0 0 / .35); }
 .admin .a-group.is-active { border-color: var(--a-accent); box-shadow: inset 3px 0 0 var(--a-accent); }
+
+/* ---------- sidebar groups, badges, focus ---------- */
+
+.admin .a-nav { min-height: 38px; padding-top: 0; padding-bottom: 0; }
+.admin .a-nav-group { margin: 24px 0 8px; padding: 0 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .4); user-select: none; }
+.admin .a-nav-rule { margin: 12px 14px; border: 0; border-top: 1px solid rgb(255 255 255 / .1); }
+.admin .a-badge { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: rgb(255 255 255 / .1); color: rgb(255 255 255 / .85); font-size: 11px; font-weight: 500; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.admin .a-badge-dot { position: absolute; top: -2px; right: -3px; display: none; width: 7px; height: 7px; border-radius: 999px; background: var(--a-side-accent); box-shadow: 0 0 0 2px var(--a-side); }
+@media (min-width: 768px) { .admin .a-badge-dot.is-on { display: block; } }
+.admin .a-nav:focus-visible, .admin .a-side-btn:focus-visible, .admin .a-focus:focus-visible { outline: 2px solid var(--a-side-accent); outline-offset: -2px; }

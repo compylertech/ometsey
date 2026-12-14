@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PopupCard } from "@/components/PopupCard";
 import { fetchPopups } from "@/lib/api";
 import { markShown, pickPopup, readSeen, shownThisSession } from "@/lib/popups";
+import { isPreviewFrame } from "@/lib/preview";
 import type { Popup } from "@/lib/storefront-types";
 import { useCustomer } from "@/store/customer";
 
@@ -27,7 +28,7 @@ export function MarketingPopup() {
 
     // Pick when the page or sign-in state changes; a timer so it never greets the shopper before the page has settled.
     useEffect(() => {
-        if (!popups?.length || open) return;
+        if (!popups?.length || open || isPreviewFrame()) return;
         const next = pickPopup(popups, { signedIn, pathname, now: Date.now(), seen: readSeen(), shownThisSession: shownThisSession() });
         if (!next) return;
         const timer = window.setTimeout(() => {

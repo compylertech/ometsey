@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchPage } from "@/lib/api";
+import { PREVIEW_READY, PREVIEW_TYPE, isPreviewFrame } from "@/lib/preview";
 import type { ListItem, StructuredDef } from "@/lib/page-defaults";
 import type { SavedPage } from "@/lib/storefront-types";
 
@@ -10,8 +11,22 @@ const cache = new Map<string, SavedPage | null>();
  * (or it could not be read), so the page shows its built-in text.
  */
 export function useSavedPage(slug: string): SavedPage | null | undefined {
+    const previewing = isPreviewFrame();
     const [page, setPage] = useState<SavedPage | null | undefined>(() => (cache.has(slug) ? cache.get(slug) : undefined));
+    const [draft, setDraft] = useState<SavedPage | null | undefined>(undefined);
+    // In the admin's preview the page shows the draft the admin sends (same site only), not what is saved.
     useEffect(() => {
+        if (!previewing) return;
+        const onMessage = (e: MessageEvent) => {
+            if (e.origin !== window.location.origin || e.data?.type !== PREVIEW_TYPE || e.data.slug !== slug) return;
+            setDraft((e.data.page as SavedPage | null) ?? null);
+        };
+        window.addEventListener("message", onMessage);
+        window.parent.postMessage({ type: PREVIEW_READY, slug }, window.location.origin);
+        return () => window.removeEventListener("message", onMessage);
+    }, [previewing, slug]);
+    useEffect(() => {
+        if (previewing) return;
         if (cache.has(slug)) { setPage(cache.get(slug)); return; }
         const ctl = new AbortController();
         fetchPage(slug, ctl.signal).then(
@@ -19,8 +34,8 @@ export function useSavedPage(slug: string): SavedPage | null | undefined {
             () => { if (!ctl.signal.aborted) setPage(null); },
         );
         return () => ctl.abort();
-    }, [slug]);
-    return page;
+    }, [slug, previewing]);
+    return previewing ? draft : page;
 }
 
 export interface Structured {

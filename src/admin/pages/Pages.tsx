@@ -1,10 +1,11 @@
 // global imports
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 // local imports
 import { STRUCTURED } from "@/lib/page-defaults";
 import type { FieldDef, StructuredDef } from "@/lib/page-defaults";
+import { PREVIEW_READY, PREVIEW_TYPE } from "@/lib/preview";
 import { RATES_MARKER, blocksToText, linkProblem } from "@/lib/page-text";
 import type { SavedPage } from "@/lib/storefront-types";
 import { DATES as PRIVACY_DATES, FOOTER as PRIVACY_FOOTER, SECTIONS as PRIVACY } from "@/pages/PrivacyPolicy";
@@ -133,6 +134,48 @@ const Arrows = ({ i, count, onMove }: { i: number; count: number; onMove: (by: -
     </>
 );
 
+// ---------------------------------------------------------------- previewing a draft
+
+/** The draft in the shape the storefront reads a saved page, so the preview is built by the same code as the real page. */
+function toSavedPage(info: PageInfo, d: Draft): SavedPage {
+    const body = toBody(info.kind, d);
+    return { slug: info.slug, kind: info.kind, sections: body.sections ?? [], groups: body.groups ?? [], footer: body.footer ?? [], dates: body.dates ?? [], fields: body.fields, lists: body.lists };
+}
+
+/**
+ * The real storefront page in a frame, showing the draft as typed (nothing is saved). The page asks for the draft when it
+ * has loaded, and is sent it again whenever it changes. Only this site's own pages are talked to.
+ */
+function PagePreview({ info, page }: { info: PageInfo; page: SavedPage }) {
+    const frame = useRef<HTMLIFrameElement>(null);
+    const [phone, setPhone] = useState(false);
+    const send = useCallback(() => { frame.current?.contentWindow?.postMessage({ type: PREVIEW_TYPE, slug: info.slug, page }, window.location.origin); }, [info.slug, page]);
+    useEffect(() => { const t = window.setTimeout(send, 120); return () => window.clearTimeout(t); }, [send]);
+    useEffect(() => {
+        const onMessage = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.type === PREVIEW_READY && e.data.slug === info.slug) send(); };
+        window.addEventListener("message", onMessage);
+        return () => window.removeEventListener("message", onMessage);
+    }, [send, info.slug]);
+    return (
+        <div>
+            <div className="mb-3 flex items-center justify-between gap-3">
+                <div role="group" aria-label="Preview size" className="flex border border-[var(--a-border)] bg-white">
+                    <button className={`a-seg grid place-items-center !px-3 ${!phone ? "is-active" : ""}`} aria-pressed={!phone} aria-label="Desktop" title="Desktop" onClick={() => setPhone(false)}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" /><path d="M8 20h8M12 16v4" /></svg>
+                    </button>
+                    <button className={`a-seg grid place-items-center !px-3 ${phone ? "is-active" : ""}`} aria-pressed={phone} aria-label="Phone" title="Phone" onClick={() => setPhone(true)}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" /><path d="M11 18.5h2" /></svg>
+                    </button>
+                </div>
+                <a className={btn} href={`/pages/${info.slug}`} target="_blank" rel="noreferrer">Open the live page</a>
+            </div>
+            <div className="flex justify-center bg-black/10 p-4">
+                <iframe ref={frame} onLoad={send} src={`/pages/${info.slug}?preview=1`} title={`Preview of ${info.title}`} className="border border-[var(--a-border)] bg-white" style={{ width: phone ? 390 : "100%", maxWidth: "100%", height: "78vh" }} />
+            </div>
+        </div>
+    );
+}
+
 // ---------------------------------------------------------------- one page's editor
 
 /** One field of a fixed-layout page: a picture, a line, a paragraph box, or several short lines. */
@@ -153,6 +196,8 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
     const setUnsaved = useUnsavedChanges((s) => s.set);
     // An unedited page opens on the site's own text; it only becomes the shop's version once saved.
     const usingBuiltIn = !saved;
+    const [mode, setMode] = useState<"edit" | "preview">("edit");
+    const previewPage = useMemo(() => toSavedPage(info, draft), [info, draft]);
     const dirty = snapshot(draft) !== baseline;
     const issue = useMemo(() => problem(info.kind, draft, info.slug), [info.kind, draft, info.slug]);
 
@@ -207,7 +252,21 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                 <button className={btnSolid} onClick={() => void save()} disabled={!dirty || !!issue || busy}>{busy ? "Saving..." : "Save page"}</button>
             </PageHead>
             <div className="space-y-6 text-[13px]">
-                <button className="a-link" onClick={onBack}>← All pages</button>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <button className="a-link" onClick={onBack}>← All pages</button>
+                    <div role="group" aria-label="Edit or preview" className="flex border border-[var(--a-border)] bg-white">
+                        <button className={`a-seg ${mode === "edit" ? "is-active" : ""}`} aria-pressed={mode === "edit"} onClick={() => setMode("edit")}>Edit</button>
+                        <button className={`a-seg ${mode === "preview" ? "is-active" : ""}`} aria-pressed={mode === "preview"} onClick={() => setMode("preview")}>Preview</button>
+                    </div>
+                </div>
+                {done && <Notice>{done}</Notice>}
+                {error && <Notice tone="error">{error}</Notice>}
+                {issue && <Notice tone="warn">{issue}</Notice>}
+                {mode === "preview" && <>
+                    <Notice>This is the page as shoppers will see it, with what you have typed so far{dirty ? " (not saved yet)" : ""}. Go back to <b>Edit</b> to change it.</Notice>
+                    <PagePreview info={info} page={previewPage} />
+                </>}
+                {mode === "edit" && <>
                 {usingBuiltIn && !done && <Notice>You are looking at the text built into the website. Change what you like and press <b>Save page</b>: from then on the page shows your version. Nothing changes for shoppers until you save.</Notice>}
                 <Notice>Write plainly. A blank line starts a new paragraph. Start lines with <b>-</b> for a bulleted list. Start a line with <b>##</b> for a small heading. Write <b>[words](/pages/faq)</b> to make a link to a page on the site (or an https:// address). Email addresses link automatically.</Notice>
                 {info.slug === "shipping-and-delivery" && (
@@ -217,9 +276,6 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                             : <>Your fee tables are missing: no section contains the line <b>{RATES_MARKER}</b>, so shoppers won’t see your shipping fees on this page. Put that line on its own where the tables should go.</>}
                     </Notice>
                 )}
-                {done && <Notice>{done}</Notice>}
-                {error && <Notice tone="error">{error}</Notice>}
-                {issue && <Notice tone="warn">{issue}</Notice>}
 
                 {info.kind === "STRUCTURED" ? (
                     <>
@@ -314,6 +370,7 @@ function Editor({ info, saved, onSaved, onReverted, onBack }: { info: PageInfo; 
                 )}
 
                 {saved && <div className="border-t border-[var(--a-border)] pt-5"><button className={btnDanger} onClick={() => void revert()} disabled={busy}>Go back to the built-in text</button><span className="ml-3 text-[12px] text-black/50">Deletes your saved version of this page.</span></div>}
+                </>}
             </div>
         </div>
     );

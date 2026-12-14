@@ -23,6 +23,9 @@ export const NAV_GROUPS: NavGroup[] = [
         { label: "Inventory", to: `${ADMIN}/inventory`, icon: Icons.inventory, badge: "inventory" },
         { label: "Gift cards", to: `${ADMIN}/gift-cards`, icon: Icons.gift },
     ] },
+    { label: "Content", items: [
+        { label: "Pages", to: `${ADMIN}/pages`, icon: Icons.pages },
+    ] },
     { label: "Marketing", items: [
         { label: "Discounts", to: `${ADMIN}/discounts`, icon: Icons.discounts },
         { label: "Emails", to: `${ADMIN}/emails`, icon: Icons.emails },

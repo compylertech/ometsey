@@ -1,7 +1,7 @@
-import { PolicyPage, type PolicySection } from "@/pages/PolicyPage"
+import { SavedPolicyPage, type PolicySection } from "@/pages/PolicyPage"
 
 // A first draft, to be replaced with the final wording.
-const SECTIONS: PolicySection[] = [
+export const SECTIONS: PolicySection[] = [
     { title: "Our approach", blocks: [
         "At Ometsey, we want every customer to feel confident and happy with their purchase. This policy explains how returns, exchanges and alterations work.",
         "It forms part of our Terms of Service. Nothing in this policy limits any consumer rights that cannot legally be excluded.",
@@ -40,6 +40,7 @@ const SECTIONS: PolicySection[] = [
     ] },
 ];
 
-export const ReturnsExchanges = () => (
-    <PolicyPage title="Returns & Exchanges" sections={SECTIONS} dates={["Effective Date: 6 December 2026", "Last Updated: 6 December 2026"]} />
-);
+export const FOOTER: string[] = [];
+export const DATES = ["Effective Date: 6 December 2026", "Last Updated: 6 December 2026"];
+
+export const ReturnsExchanges = () => <SavedPolicyPage slug="returns-and-exchanges" title="Returns & Exchanges" sections={SECTIONS} dates={DATES} />;

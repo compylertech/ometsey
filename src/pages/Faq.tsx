@@ -1,12 +1,15 @@
-import { Link } from "react-router-dom"
 import { PageShell } from "@/components/Form"
+import { parseBody } from "@/lib/page-text"
+import { useSavedPage } from "@/lib/use-saved-page"
+import { linked } from "@/pages/PolicyPage"
 
-// Questions and answers as published on ometsey.com/faq.
-const GROUPS: { title: string; items: { q: string; a: React.ReactNode }[] }[] = [
+// Questions and answers as published on ometsey.com/faq. Answers are plain text: a blank line starts a paragraph, "- " makes a list,
+// [words](/page) makes a link. The same format the admin edits.
+export const GROUPS: { title: string; items: { q: string; a: string }[] }[] = [
     { title: "General", items: [
         { q: "What is OMETSEY?", a: "OMETSEY is a contemporary women’s fashion brand founded in 2017 in Accra, Ghana, by Darkwaa Edna. We specialize in timeless, sophisticated garments that fuse classic elegance with modern style, offering both made-to-order and bespoke fashion services." },
         { q: "Do you offer customization for sizing?", a: "Yes, we do. You can request customization by providing your preferred measurements for bust, waist, hips, and length in the “Order Notes” box before checking out." },
-        { q: "Do you make custom-made outfits?", a: <>Yes, we offer custom-made outfits through our bespoke service. For more details on how to get a personalized outfit designed, please visit our <Link to="/pages/book-an-appointment" className="underline">Bespoke page</Link>.</> },
+        { q: "Do you make custom-made outfits?", a: "Yes, we offer custom-made outfits through our bespoke service. For more details on how to get a personalized outfit designed, please visit our [Bespoke page](/pages/book-an-appointment)." },
     ] },
     { title: "Orders and Shipping", items: [
         { q: "How long do orders take to process and ship?", a: "Our pieces are produced on-demand, so orders typically take 6-10 working days to ship after the order is placed. However, some bestsellers are readily available and can be processed within 24 hours." },
@@ -16,7 +19,7 @@ const GROUPS: { title: string; items: { q: string; a: React.ReactNode }[] }[] = 
     ] },
     { title: "Bespoke Services", items: [
         { q: "What is the bespoke process like?", a: "Our bespoke service begins with a one-on-one consultation with Creative Director Darkwaa Edna. During this session, we discuss your vision, occasion, and preferences, after which the design is sketched and finalized. The process includes fittings to ensure a perfect fit, and timelines vary based on the complexity of the garment." },
-        { q: "How far in advance should I book a bespoke service?", a: <>We recommend booking at least 3 months in advance. For specific garments:<ul className="mt-2 list-disc pl-5"><li>Traditional kente/asoke/fugu requires a minimum of 6 weeks’ notice.</li><li>Wedding gowns require a minimum of 2 months’ notice.</li></ul></> },
+        { q: "How far in advance should I book a bespoke service?", a: "We recommend booking at least 3 months in advance. For specific garments:\n\n- Traditional kente/asoke/fugu requires a minimum of 6 weeks’ notice.\n- Wedding gowns require a minimum of 2 months’ notice." },
         { q: "Is the consultation fee refundable?", a: "The consultation fee of GHS 300.00 is non-refundable but will be deducted from the final cost of the garment once the design is confirmed." },
     ] },
     { title: "Payments and Returns", items: [
@@ -25,12 +28,27 @@ const GROUPS: { title: string; items: { q: string; a: React.ReactNode }[] }[] = 
     ] },
 ];
 
+/** An answer as plain text: paragraphs, bullet lists, links. */
+function Answer({ text }: { text: string }) {
+    return (
+        <div className="space-y-3">
+            {parseBody(text).map((b, i) => typeof b === "string" ? <p key={i}>{linked(b)}</p>
+                : "list" in b ? <ul key={i} className="list-disc space-y-1 pl-5">{b.list.map((x) => <li key={x}>{linked(x)}</li>)}</ul>
+                : "sub" in b ? <h3 key={i} className="m-0 text-[13px] text-black">{b.sub}</h3>
+                : "lines" in b ? <p key={i}>{b.lines.map((x, k) => <span key={k} className="block">{linked(x)}</span>)}</p> : null)}
+        </div>
+    );
+}
+
 export function Faq() {
+    const saved = useSavedPage("faq");
+    if (saved === undefined) return <PageShell title="FAQs"><div className="min-h-[40vh]" /></PageShell>;
+    const groups = saved && saved.groups.length ? saved.groups.map((g) => ({ title: g.title, items: g.items.map((i) => ({ q: i.question, a: i.answer })) })) : GROUPS;
     return (
         <PageShell title="FAQs">
             <div className="mx-auto max-w-3xl">
                 <p className="mb-12 text-center text-[14px]">Frequently Asked Questions</p>
-                {GROUPS.map((g) => (
+                {groups.map((g) => (
                     <div key={g.title} className="mb-12">
                         <h2 className="mb-4 text-[13px] uppercase tracking-[0.08em]">{g.title}</h2>
                         {g.items.map((it) => (
@@ -40,7 +58,7 @@ export function Faq() {
                                     <span className="ml-6 text-lg leading-none group-open:hidden">+</span>
                                     <span className="ml-6 hidden text-lg leading-none group-open:inline">−</span>
                                 </summary>
-                                <div className="pb-6 pr-10 text-[13px] leading-6 text-black/70">{it.a}</div>
+                                <div className="pb-6 pr-10 text-[13px] leading-6 text-black/70"><Answer text={it.a} /></div>
                             </details>
                         ))}
                     </div>

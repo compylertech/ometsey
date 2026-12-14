@@ -415,3 +415,14 @@ export interface Popup {
     /** The last edit; a shopper who dismissed an older version sees the new one. */
     version?: number;
 }
+
+/** A written page the shop has edited (FAQ, Terms, Privacy, Returns). Text is plain: blank line = new paragraph, "- " = list, "## " = sub-heading, [words](/page) = link. */
+export interface SavedPage {
+    slug: string;
+    kind: "SECTIONS" | "FAQ";
+    sections: { title: string; body: string }[];
+    groups: { title: string; items: { question: string; answer: string }[] }[];
+    footer: string[];
+    dates: string[];
+    updatedAt?: string;
+}

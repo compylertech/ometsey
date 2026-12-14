@@ -1,7 +1,7 @@
-import { PolicyPage, type PolicySection } from "@/pages/PolicyPage"
+import { SavedPolicyPage, type PolicySection } from "@/pages/PolicyPage"
 
 // The Terms of Service as supplied by Ometsey.
-const SECTIONS: PolicySection[] = [
+export const SECTIONS: PolicySection[] = [
     { title: "Introduction", blocks: [
         "Welcome to Ometsey.",
         "These Terms of Service govern your access to and use of the Ometsey website, including all purchases, services, content and interactions made available through the website.",
@@ -151,8 +151,7 @@ const SECTIONS: PolicySection[] = [
     ] },
 ];
 
-export const TermsOfService = () => (
-    <PolicyPage title="Terms of Service" sections={SECTIONS}
-        footer={["Thank you for choosing Ometsey.", "We appreciate your interest in our brand and your support of our commitment to timeless design, thoughtful craftsmanship and contemporary elegance."]}
-        dates={["Effective Date: 6 December 2026", "Last Updated: 6 December 2026"]} />
-);
+export const FOOTER = ["Thank you for choosing Ometsey.", "We appreciate your interest in our brand and your support of our commitment to timeless design, thoughtful craftsmanship and contemporary elegance."];
+export const DATES = ["Effective Date: 6 December 2026", "Last Updated: 6 December 2026"];
+
+export const TermsOfService = () => <SavedPolicyPage slug="terms-of-service" title="Terms of Service" sections={SECTIONS} footer={FOOTER} dates={DATES} />;

@@ -1,5 +1,5 @@
 import { API_BASE_URL, TENANT_ID } from "@/config";
-import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, Popup, SaleDiscount, ShippingRates, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
+import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, Popup, SaleDiscount, SavedPage, ShippingRates, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
 /** A refusal from the server, keeping its code: some cases need their own screen. */
 export class ApiError extends Error {
@@ -53,6 +53,11 @@ export function fetchShippingRates(signal?: AbortSignal): Promise<ShippingRates>
 /** The pop-ups the shop has switched on, in the order they are considered. */
 export function fetchPopups(signal?: AbortSignal): Promise<Popup[]> {
     return request<Popup[]>("/popups", signal);
+}
+
+/** The shop's own version of a written page, or null when it has not edited that page (the built-in text is used). */
+export async function fetchPage(slug: string, signal?: AbortSignal): Promise<SavedPage | null> {
+    return (await request<SavedPage | null>(`/pages/${encodeURIComponent(slug)}`, signal)) ?? null;
 }
 
 /** What the basket costs, shipping and discount included. Creates nothing, so the totals can never disagree with the charge. */

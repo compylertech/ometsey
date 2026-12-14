@@ -1,5 +1,5 @@
 // local imports
-import type { Popup, ShippingZone } from "@/lib/storefront-types";
+import type { Popup, SavedPage, ShippingZone } from "@/lib/storefront-types";
 import type {
     AdminDiscountLink,
     AdminOrder,
@@ -570,4 +570,25 @@ export function fetchPopupList(token: string): Promise<Popup[]> {
 /** Replaces all pop-ups. One left out is removed; one sent back with its id is updated. */
 export function savePopupList(token: string, popups: Popup[]): Promise<Popup[]> {
     return request<Popup[]>(`${DISCOUNT_BASE}/popups`, { method: "PUT", body: JSON.stringify({ popups }) }, token);
+}
+
+/** The written pages the shop has edited. A page not listed still shows the storefront's built-in text. */
+export function fetchSavedPages(token: string): Promise<SavedPage[]> {
+    return request<SavedPage[]>(`${DISCOUNT_BASE}/pages`, { method: "GET" }, token);
+}
+
+export interface SavePageBody {
+    sections?: { title: string; body: string }[];
+    groups?: { title: string; items: { question: string; answer: string }[] }[];
+    footer?: string[];
+    dates?: string[];
+}
+
+export function saveSavedPage(token: string, slug: string, body: SavePageBody): Promise<SavedPage> {
+    return request<SavedPage>(`${DISCOUNT_BASE}/pages/${encodeURIComponent(slug)}`, { method: "PUT", body: JSON.stringify(body) }, token);
+}
+
+/** Deletes the shop's version, so the page goes back to the built-in text. */
+export function revertSavedPage(token: string, slug: string): Promise<void> {
+    return request<void>(`${DISCOUNT_BASE}/pages/${encodeURIComponent(slug)}`, { method: "DELETE" }, token);
 }

@@ -1,7 +1,7 @@
-import { PolicyPage, type PolicySection } from "@/pages/PolicyPage"
+import { SavedPolicyPage, type PolicySection } from "@/pages/PolicyPage"
 
 // The Privacy Policy as supplied by Ometsey.
-const SECTIONS: PolicySection[] = [
+export const SECTIONS: PolicySection[] = [
     { title: "Introduction", blocks: [
         "Ometsey values your privacy and we are committed to protecting the personal information you share with us.",
         "This Privacy Policy explains how we collect, use, store, protect and share your personal information when you visit our website, make a purchase, subscribe to our communications, contact us or otherwise interact with our brand.",
@@ -153,6 +153,7 @@ const SECTIONS: PolicySection[] = [
     ] },
 ];
 
-export const PrivacyPolicy = () => (
-    <PolicyPage title="Privacy Policy" sections={SECTIONS} footer={["We are committed to treating your personal information with care, respect and responsibility.", "Thank you for trusting Ometsey."]} />
-);
+export const FOOTER = ["We are committed to treating your personal information with care, respect and responsibility.", "Thank you for trusting Ometsey."];
+export const DATES: string[] = [];
+
+export const PrivacyPolicy = () => <SavedPolicyPage slug="privacy-policy" title="Privacy Policy" sections={SECTIONS} footer={FOOTER} />;

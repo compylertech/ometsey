@@ -116,19 +116,22 @@ export function fetchShopContact(signal?: AbortSignal): Promise<ShopContact> {
     return request<ShopContact>("/shop", signal);
 }
 
-/** The mailing list box. `website` is the hidden spam trap, as on the contact form. */
-export async function subscribeToNews(email: string, website: string): Promise<void> {
+/** What a campaign sign-up page sends besides the address. `campaign` is the short name from the link (`/join?c=launch`). */
+export interface SignupDetails { firstName: string; lastName: string; phone: string; campaign: string }
+
+/** The mailing list box, and the campaign sign-up page. `website` is the hidden spam trap, as on the contact form. */
+export async function subscribeToNews(email: string, website: string, details?: SignupDetails): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/api/v1/storefront/subscribe`, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json", "X-Tenant-Id": TENANT_ID },
-        body: JSON.stringify({ email, website }),
+        body: JSON.stringify({ email, website, ...details }),
     });
     if (response.status === 429) throw new Error("Too many tries. Please try again later.");
     if (response.ok) return;
     // A 400 is not always a bad address: the confirmation email may have failed to send, and that must be said.
     let error: { code?: string; message?: string } | undefined;
     try { error = (await response.json())?.error; } catch { error = undefined; }
-    if (error?.code === "VALIDATION_ERROR") throw new Error("Enter a valid email address.");
+    if (error?.code === "VALIDATION_ERROR") throw new Error(details ? "Please check your details and try again." : "Enter a valid email address.");
     throw new Error((response.status === 400 && error?.message) || "We couldn’t add you just now. Please try again.");
 }
 

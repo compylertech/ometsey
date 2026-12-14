@@ -34,7 +34,7 @@ import { Cart } from "@/pages/Cart"
 import { Checkout } from "@/pages/Checkout"
 import { OrderStatus } from "@/pages/OrderStatus"
 import { ConfirmSubscription, Unsubscribe } from "@/pages/EmailChoices"
-// The admin is only for staff, so shoppers never download it.
+import { Join } from "@/pages/Join"// The admin is only for staff, so shoppers never download it.
 const AdminApp = lazy(() => import("@/admin/AdminApp"))
 
 function ScrollToTop() {
@@ -64,7 +64,7 @@ const ACCOUNT_PATH = "/pages/my-account";
 export default function App() {
     // The account page is a full-screen split layout with its own way back, like the reference.
     const { pathname } = useLocation();
-    const bare = pathname === "/reset-password" || pathname === "/verify-email" || pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`) || pathname.startsWith("/admin");
+    const bare = pathname === "/join" || pathname === "/reset-password" || pathname === "/verify-email" || pathname === ACCOUNT_PATH || pathname.startsWith(`${ACCOUNT_PATH}/`) || pathname.startsWith("/admin");
     if (pathname.startsWith("/admin")) return <Suspense fallback={<p className="py-32 text-center text-black/50">Loading…</p>}><Routes><Route path="/admin/*" element={<AdminApp />} /></Routes></Suspense>;
     return (
         <>
@@ -80,6 +80,7 @@ export default function App() {
                     <Route path="/cart" element={<Cart />} />
                     <Route path="/checkout" element={<Checkout />} />
                     <Route path="/order-status" element={<OrderStatus />} />
+                    <Route path="/join" element={<Join />} />
                     <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
                     <Route path="/unsubscribe" element={<Unsubscribe />} />
                     <Route path="/pages/about-us" element={<About />} />

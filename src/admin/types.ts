@@ -624,7 +624,7 @@ export interface EmailLogRow {
 }
 
 /** Someone on the mailing list; `subscribed` is false when they have unsubscribed since. */
-export interface Subscriber { email: string; source: string; subscribedAt: string; subscribed: boolean }
+export interface Subscriber { email: string; source: string; subscribedAt: string; subscribed: boolean; firstName?: string | null; lastName?: string | null; phone?: string | null; campaign?: string | null }
 
 export type GiftCardStatus = "AWAITING_PAYMENT" | "SCHEDULED" | "ACTIVE" | "USED_UP" | "EXPIRED" | "DISABLED";
 

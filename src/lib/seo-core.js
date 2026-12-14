@@ -45,6 +45,7 @@ export const PAGES = {
     "/cart": { title: "Shopping Bag", description: "Your Ometsey shopping bag.", noindex: true },
     "/checkout": { title: "Checkout", description: "Complete your Ometsey order.", noindex: true },
     "/order-status": { title: "Order Status", description: "The status of your Ometsey order.", noindex: true },
+    "/join": { title: "Join the List", description: "Sign up for news, early access and private offers from Ometsey.", noindex: true },
     "/confirm-subscription": { title: "Mailing List", description: "Confirm your Ometsey mailing list sign-up.", noindex: true },
     "/unsubscribe": { title: "Unsubscribe", description: "Unsubscribe from Ometsey news and offers.", noindex: true },
     "/reset-password": { title: "Reset Password", description: "Choose a new Ometsey password.", noindex: true },
@@ -57,7 +58,7 @@ export const PAGES = {
 export const HIDDEN_COLLECTIONS = ["amal-set", "2023-capsule-collection", "modern-retro-2"];
 
 /** Paths a crawler should be told to stay away from. */
-export const BLOCKED_PATHS = ["/cart", "/checkout", "/order-status", "/reset-password", "/verify-email", "/pages/my-account", "/admin"];
+export const BLOCKED_PATHS = ["/join", "/cart", "/checkout", "/order-status", "/reset-password", "/verify-email", "/pages/my-account", "/admin"];
 
 /** A collection page with no wording of its own gets a sentence built from its name. */
 export function collectionPage(handle, name) {

@@ -34,7 +34,9 @@ export function Settings({ session, onSignOut }: { session: AdminSession; onSign
     return (
         <>
             <PageHead title="Settings" />
-            <div className="max-w-[760px] space-y-6">
+            {/* Two columns on a wide screen: the look of the admin, your data and your account on one side, payments on the other. */}
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+              <div className="min-w-0 space-y-6">
                 <Card title="Appearance">
                     <div className="grid gap-4 sm:grid-cols-2">
                         {THEMES.map((t) => (
@@ -47,8 +49,6 @@ export function Settings({ session, onSignOut }: { session: AdminSession; onSign
                         ))}
                     </div>
                 </Card>
-
-                <PaystackKeys />
 
                 <Card title="Data">
                     <p className="m-0 text-black/70">
@@ -69,6 +69,8 @@ export function Settings({ session, onSignOut }: { session: AdminSession; onSign
                     <p className="m-0 text-black/70">Signed in as <b>{session.name}</b> ({session.email}). Your session ends when this tab closes.</p>
                     <div className="mt-4"><button className={btn} onClick={onSignOut}>Sign out</button></div>
                 </Card>
+              </div>
+              <div className="min-w-0"><PaystackKeys /></div>
             </div>
         </>
     );

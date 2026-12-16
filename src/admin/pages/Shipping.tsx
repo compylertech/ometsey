@@ -77,7 +77,7 @@ export function Shipping() {
     const setUnsaved = useUnsavedChanges((s) => s.set);
     // Which zone is open comes from the address (?open=1), so the browser's Back button returns to the list.
     const [params, setParams] = useSearchParams();
-    const [view, setViewState] = useState<"table" | "cards">(() => { try { return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "table"; } catch { return "table"; } });
+    const [view, setViewState] = useState<"table" | "cards">(() => { try { return localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards"; } catch { return "cards"; } });
     const setView = (v: "table" | "cards") => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch { /* a private window: the choice just isn't remembered */ } };
 
     const load = useCallback(async () => {

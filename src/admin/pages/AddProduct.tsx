@@ -9,7 +9,7 @@ import { Notice, btn, btnSolid, inputCls } from "../ui";
 import { VariantRowsEditor, rowsState, toVariants, validPrice } from "./VariantRows";
 import type { VariantRow } from "./VariantRows";
 import type { AdminProductSummary } from "../types";
-import { CollectionPicker, toRef, useCollectionList } from "./Collections";
+import { CollectionSelects, toRef, useCollectionList } from "./Collections";
 import { ImageField } from "./ImageField";
 import { CURRENCIES } from "@/lib/money";
 const Field = ({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) => (
@@ -45,7 +45,10 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
     const [created, setCreated] = useState<AdminProductSummary | null>(null);
     const [note, setNote] = useState<string | null>(null);
     const { collections } = useCollectionList();
-    const [chosen, setChosen] = useState<string[]>([]);
+    const [collectionIds, setCollectionIds] = useState<string[]>([]);
+    const [typeId, setTypeId] = useState("");
+    // A product type is a collection of its own kind, so both are saved together.
+    const chosen = typeId ? [...collectionIds, typeId] : collectionIds;
 
     const { dupSku, ok: variantsOk } = rowsState(rows);
     const priced = validPrice(price) || (rows.length > 0 && rows.some((r) => validPrice(r.price)));
@@ -121,9 +124,10 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
 
             {collections && collections.length > 0 && (
                 <section>
-                    <Heading>Collections (optional)</Heading>
-                    <CollectionPicker collections={collections} chosen={chosen} onChange={setChosen} disabled={busy} />
-                    <p className="m-0 mt-2 text-[11px] text-black/45">The product shows in these on the shop once it is live. You can change them later.</p>
+                    <Heading>Type and collections (optional)</Heading>
+                    <CollectionSelects collections={collections} collectionIds={collectionIds} typeId={typeId} disabled={busy}
+                        onChange={(n) => { setCollectionIds(n.collectionIds); setTypeId(n.typeId); }} />
+                    <p className="m-0 mt-2 text-[11px] text-black/45">The product shows under these on the shop once it is live. You can change them later.</p>
                 </section>
             )}
 

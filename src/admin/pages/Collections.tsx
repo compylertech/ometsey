@@ -1,5 +1,5 @@
 // global imports
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 // local imports
@@ -73,6 +73,66 @@ export function CollectionPicker({ collections, chosen, onChange, disabled }: { 
                     </div>
                 </div>
             ))}
+        </div>
+    );
+}
+
+/**
+ * Pick a product's collections and its product type from two dropdowns. A product has one type (Dresses, Skirts) and can
+ * be in several collections, so the type is a plain list and the collections a list with a tick beside each.
+ */
+export function CollectionSelects({ collections, collectionIds, typeId, onChange, disabled }: {
+    collections: AdminCollection[]; collectionIds: string[]; typeId: string; disabled?: boolean;
+    onChange: (next: { collectionIds: string[]; typeId: string }) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    const lists = collections.filter((c) => c.kind === "COLLECTION");
+    const types = collections.filter((c) => c.kind === "TYPE");
+
+    useEffect(() => {
+        if (!open) return;
+        const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+        const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+        document.addEventListener("mousedown", away);
+        document.addEventListener("keydown", esc);
+        return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
+    }, [open]);
+
+    const toggle = (id: string) => onChange({ typeId, collectionIds: collectionIds.includes(id) ? collectionIds.filter((x) => x !== id) : [...collectionIds, id] });
+    const names = lists.filter((c) => collectionIds.includes(c.id)).map((c) => c.name);
+    const summary = names.length === 0 ? "None" : names.length <= 2 ? names.join(", ") : `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+
+    return (
+        <div className="grid grid-cols-2 gap-3">
+            {types.length > 0 && (
+                <label className="block">
+                    <span className="mb-1 block text-[11px] text-black/50">Product type</span>
+                    <select className={inputCls} disabled={disabled} value={typeId} onChange={(e) => onChange({ collectionIds, typeId: e.target.value })}>
+                        <option value="">None</option>
+                        {types.map((c) => <option key={c.id} value={c.id}>{c.name}{c.active ? "" : " (off)"}</option>)}
+                    </select>
+                </label>
+            )}
+            {lists.length > 0 && (
+                <div className="relative" ref={box}>
+                    <span className="mb-1 block text-[11px] text-black/50" id="collections-label">Collections</span>
+                    <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open} aria-labelledby="collections-label" onClick={() => setOpen((o) => !o)}
+                        className={`${inputCls} !flex w-full items-center justify-between gap-2 !text-left`}>
+                        <span className="truncate">{summary}</span><span aria-hidden className="shrink-0 text-black/45">▾</span>
+                    </button>
+                    {open && (
+                        <div role="group" aria-label="Collections" className="absolute left-0 right-0 z-20 mt-1 max-h-[260px] overflow-auto border border-[var(--a-border)] bg-white p-2 shadow-lg" style={{ boxShadow: "0 8px 24px rgb(0 0 0 / .12)" }}>
+                            {lists.map((c) => (
+                                <label key={c.id} className={`flex cursor-pointer items-center gap-2 px-2 py-1.5 text-[13px] hover:bg-[var(--a-subtle)] ${c.active ? "" : "opacity-55"}`}>
+                                    <input type="checkbox" checked={collectionIds.includes(c.id)} onChange={() => toggle(c.id)} />
+                                    <span>{c.name}{!c.active && <span className="text-black/45"> (off)</span>}</span>
+                                </label>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

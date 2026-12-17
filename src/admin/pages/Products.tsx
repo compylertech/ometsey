@@ -100,7 +100,8 @@ export function Products() {
 
     const { sorted, sort, toggle } = useSort(filtered, {
         name: (p) => p.name, price: (p) => p.minPrice ?? 0, sold: (p) => p.sold ?? 0, revenue: (p) => p.revenue ?? 0,
-    });
+        added: (p) => p.createdAt ?? "",
+    }, { key: "added", dir: "desc" });
     const paged = usePaged(sorted, JSON.stringify([showHidden, collection, q, min, max, sort]));
     const dirty = !!(q || min || max || collection);
     const clear = () => { setQ(""); setMin(""); setMax(""); setCollection(""); };

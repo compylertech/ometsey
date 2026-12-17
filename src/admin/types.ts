@@ -174,6 +174,8 @@ export interface AdminProductSummary {
     revenue?: number;
     /** The collections and product types it is in. Absent from a server that does not send them. */
     collections?: CollectionRef[];
+    /** When it was added. Absent from a server that does not send it. */
+    createdAt?: string;
 }
 
 export type CollectionKind = "COLLECTION" | "TYPE";

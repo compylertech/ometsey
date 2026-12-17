@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
-import { COLOR_SWATCH, SIZES, colorOf, productsFor } from "@/data/catalog"
+import { COLOR_SWATCH, SIZES, colorOf, productsFor, type Product } from "@/data/catalog"
+import type { StorefrontCollection } from "@/lib/storefront-types"
 import { CURRENCIES } from "@/lib/money"
 import { useMenu } from "@/lib/menu"
 import { saleProducts } from "@/lib/discounts"
@@ -41,6 +42,20 @@ function Pager({ page, pages, go }: { page: number; pages: number; go: (n: numbe
     )
 }
 
+/**
+ * "Featured" puts the newest collection first. The catalog arrives oldest first, so a collection's age is the
+ * position of its most recently added piece; a piece belongs to the newest of its collections (types such as
+ * "Dresses" don't count). Newest pieces come first within a collection too, and pieces in no collection come last.
+ */
+function newestCollectionFirst(catalog: Product[], collections: StorefrontCollection[] | null) {
+    const real = new Set((collections ?? []).filter((c) => c.kind !== "TYPE").map((c) => c.slug));
+    const at = new Map(catalog.map((p, i) => [p.handle, i]));
+    const newest = new Map<string, number>();
+    catalog.forEach((p, i) => p.collections.forEach((c) => { if (real.has(c)) newest.set(c, Math.max(newest.get(c) ?? -1, i)); }));
+    const rank = (p: Product) => Math.max(-1, ...p.collections.map((c) => newest.get(c) ?? -1));
+    return (a: Product, b: Product) => rank(b) - rank(a) || (at.get(b.handle) ?? 0) - (at.get(a.handle) ?? 0);
+}
+
 /** Keyed by handle so switching collection starts from clean filters and page 1. */
 export function Collection() {
     const { handle = "all" } = useParams();
@@ -49,6 +64,7 @@ export function Collection() {
 
 function CollectionPage({ handle }: { handle: string }) {
     const catalog = useProducts();
+    const collectionList = useShop((s) => s.collections);
     const menu = useMenu();
     const liveSizes = useSizes();
     // The sizes the backend lists, in order; the UK range stands in until it has answered.
@@ -85,6 +101,7 @@ function CollectionPage({ handle }: { handle: string }) {
         .filter((p) => !colors.length || colors.includes(colorOf(p) ?? ""))
         .filter((p) => !sizes.length || !p.sizes?.length || sizes.some((s) => p.sizes!.includes(s)))
         .filter((p) => priceOf(p) >= pmin && priceOf(p) <= pmax);
+    if (sort === "featured") items.sort(newestCollectionFirst(catalog, collectionList));
     if (sort === "low") items.sort((a, b) => priceOf(a) - priceOf(b));
     if (sort === "high") items.sort((a, b) => priceOf(b) - priceOf(a));
     if (sort === "az") items.sort((a, b) => a.title.localeCompare(b.title));

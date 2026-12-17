@@ -4,7 +4,8 @@ import { SIZES } from "@/data/catalog"
 import { fetchProductDetail } from "@/lib/api"
 import type { StorefrontProduct } from "@/lib/storefront-types"
 import { findDiscount, withDiscount } from "@/lib/discounts"
-import { cdnUrl, productMeta } from "@/lib/seo-core.js"
+import { productMeta } from "@/lib/seo-core.js"
+import { Gallery } from "@/components/Gallery"
 import { SITE_URL, useSeo } from "@/lib/seo"
 import { useDiscounts, useProducts, useShopStatus } from "@/store/shop"
 import { useMoney } from "@/store/market"
@@ -69,11 +70,7 @@ export function Product() {
     return (
         <>
             <section className="mx-auto grid gap-10 px-5 py-10 lg:grid-cols-[1.4fr_1fr] lg:px-10">
-                <div className="grid grid-cols-2 gap-3">
-                    {images.map((src, n) => (
-                        <img key={src} src={cdnUrl(src, 1400)} alt={n === 0 ? product.title : `${product.title}, view ${n + 1}`} loading={n === 0 ? "eager" : "lazy"} decoding="async" className="aspect-[5/7] w-full object-cover" />
-                    ))}
-                </div>
+                <Gallery images={images} title={product.title} />
                 <div className="lg:sticky lg:top-28 lg:self-start">
                     <h1 className="label text-sm">{product.title}</h1>
                     <p className="mt-3">

@@ -309,6 +309,8 @@ export interface UpdateProductContent {
 export interface UploadedImage {
     secureUrl: string;
     url?: string;
+    /** The short id the upload is stored under, like uploads/abc123. */
+    publicId?: string;
 }
 
 export interface ProductPriceChange {

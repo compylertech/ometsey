@@ -10,7 +10,7 @@ import { VariantRowsEditor, rowsState, toVariants, validPrice } from "./VariantR
 import type { VariantRow } from "./VariantRows";
 import type { AdminProductSummary } from "../types";
 import { CollectionPicker, toRef, useCollectionList } from "./Collections";
-
+import { ImageField } from "./ImageField";
 const Field = ({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) => (
     <label className={`block ${className}`}><span className="mb-1 block text-[11px] text-black/50">{label}</span>{children}</label>
 );
@@ -111,9 +111,9 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
                     <Field label="Brand (optional)"><input value={brand} onChange={(e) => setBrand(e.target.value)} className={inputCls} /></Field>
                     <Field label="Short description (optional)" className="col-span-2"><input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} className={inputCls} /></Field>
                     <Field label="Description (optional)" className="col-span-2"><textarea value={description} rows={3} onChange={(e) => setDescription(e.target.value)} className={inputCls} /></Field>
-                    <Field label="Main image path (optional, max 50)" className="col-span-2"><input value={image} placeholder="/images/name/hero.jpg" aria-invalid={image.length > 50} onChange={(e) => setImage(e.target.value)} className={inputCls} /></Field>
+                    <div className="col-span-2"><ImageField label="Main image (optional)" value={image} onChange={setImage} store="id" maxLength={50} placeholder="Upload, or a path like /images/name/hero.jpg" /></div>
                 </div>
-                <p className="m-0 mt-2 text-[11px] text-black/45">Images are files in the storefront’s assets, referenced by path. They aren’t uploaded here.</p>
+                <p className="m-0 mt-2 text-[11px] text-black/45">Upload a photo, or type the path of a file already in the storefront’s assets (up to 50 characters). More photos can be added from the catalog.</p>
             </section>
 
             {collections && collections.length > 0 && (

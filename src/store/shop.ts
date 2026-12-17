@@ -17,6 +17,8 @@ interface ShopState {
     /** The currency the loaded prices are in. */
     currency: string | null;
     products: Product[];
+    /** Currencies every live product can be priced in, so the selector never offers one that some pieces can't show. */
+    currencies: string[];
     /** Collections with live products. null until loaded, or when the backend can't be reached. */
     collections: StorefrontCollection[] | null;
     /** Discounts that are on now. Empty until loaded, and when the backend can't be reached. */
@@ -46,12 +48,20 @@ export function toProduct(item: GridItem): Product {
     };
 }
 
+/** Currencies every item lists as available (its own, any with a fixed price, any with a rate). */
+function sellableIn(items: GridItem[]): string[] {
+    const lists = items.map((i) => i.availableCurrencies).filter((l): l is string[] => Array.isArray(l));
+    if (!lists.length) return [];
+    return lists[0].filter((c) => lists.every((l) => l.includes(c)));
+}
+
 let inFlight = 0;
 
 export const useShop = create<ShopState>()((set) => ({
     status: "idle",
     currency: null,
     products: [],
+    currencies: [],
     collections: null,
     discounts: [],
     loadDiscounts: async () => {
@@ -71,7 +81,7 @@ export const useShop = create<ShopState>()((set) => ({
                 if (items.length >= grid.total || !grid.items.length) break;
             }
             // A newer request (the visitor switched currency again) wins.
-            if (run === inFlight) set({ status: "ready", currency, products: items.map(toProduct) });
+            if (run === inFlight) set({ status: "ready", currency, products: items.map(toProduct), currencies: sellableIn(items) });
         } catch {
             if (run === inFlight) set((s) => (s.status === "ready" ? s : { status: "offline", products: BASE_PRODUCTS }));
         }

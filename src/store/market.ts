@@ -3,7 +3,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 import type { Product } from "@/data/catalog"
 import { detectCountry } from "@/lib/geo"
-import { DEFAULT_RATE, currencyForCountry, formatMoney, priceFor, type Currency } from "@/lib/money"
+import { DEFAULT_RATE, currencyForCountry, formatMoney, knownCurrency, priceFor, type Currency } from "@/lib/money"
 
 interface MarketState {
     /** What the visitor picked in the selector. null until they pick, so the detected currency applies. */
@@ -22,7 +22,7 @@ export const useMarket = create<MarketState>()(persist((set) => ({
 }), { name: "ometsey-market" }));
 
 type PricedProduct = Pick<Product, "price" | "prices" | "currency">;
-const asCurrency = (c: string): Currency => (c === "USD" ? "USD" : "GHS");
+const asCurrency = (c: string): Currency => knownCurrency(c) ?? "GHS";
 
 /** Everything a component needs to show prices: the active currency and formatters for it. */
 export function useMoney() {

@@ -10,7 +10,8 @@ import { VariantRowsEditor, rowsState, toVariants, validPrice } from "./VariantR
 import type { VariantRow } from "./VariantRows";
 import type { AdminProductSummary } from "../types";
 import { CollectionSelects, toRef, useCollectionList } from "./Collections";
-import { ImageField } from "./ImageField";
+import { PhotosField, photoPayload } from "./Photos";
+import type { Photo } from "./Photos";
 import { CURRENCIES } from "@/lib/money";
 const Field = ({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) => (
     <label className={`block ${className}`}><span className="mb-1 block text-[11px] text-black/50">{label}</span>{children}</label>
@@ -34,7 +35,7 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
     const [brand, setBrand] = useState("");
     const [shortDescription, setShortDescription] = useState("");
     const [description, setDescription] = useState("");
-    const [image, setImage] = useState("");
+    const [photos, setPhotos] = useState<Photo[]>([]);
     const [currency, setCurrency] = useState(products[0]?.currency ?? "GHS");
     // The currencies the shop sells in, plus any other one a product already uses.
     const currencies = [...new Set(["GHS", "USD", ...products.map((p) => p.currency).filter(Boolean)])];
@@ -52,7 +53,7 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
 
     const { dupSku, ok: variantsOk } = rowsState(rows);
     const priced = validPrice(price) || (rows.length > 0 && rows.some((r) => validPrice(r.price)));
-    const valid = code.trim() && name.trim() && /^[A-Za-z]{3}$/.test(currency) && image.length <= 50 && variantsOk && !dupSku && priced && (!price.trim() || validPrice(price));
+    const valid = code.trim() && name.trim() && /^[A-Za-z]{3}$/.test(currency) && variantsOk && !dupSku && priced && (!price.trim() || validPrice(price));
 
     async function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -67,7 +68,7 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
                 ...(brand.trim() ? { brand: brand.trim() } : {}),
                 ...(shortDescription.trim() ? { shortDescription: shortDescription.trim() } : {}),
                 ...(description.trim() ? { description: description.trim() } : {}),
-                ...(image.trim() ? { primaryImageId: image.trim() } : {}),
+                ...photoPayload(photos),
                 ...(price.trim() ? { price: Number(price) } : {}),
                 ...(variants.length ? { variants } : {}),
                 visible: false,
@@ -107,7 +108,7 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
 
     return (
         <form onSubmit={submit} noValidate className="space-y-6 text-[13px]">
-            <div><Notice>It’s saved as a draft, so nothing goes live half-made. Descriptions and photos beyond the basics are managed in the catalog.</Notice></div>
+            <div><Notice>It’s saved as a draft, so nothing goes live half-made. Details beyond the basics, such as shipping rates, are added from the product’s page after it is created.</Notice></div>
             <section>
                 <Heading>Product</Heading>
                 <div className="grid grid-cols-2 gap-3">
@@ -117,9 +118,12 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
                     <Field label="Brand (optional)"><input value={brand} onChange={(e) => setBrand(e.target.value)} className={inputCls} /></Field>
                     <Field label="Short description (optional)" className="col-span-2"><input value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} className={inputCls} /></Field>
                     <Field label="Description (optional)" className="col-span-2"><textarea value={description} rows={3} onChange={(e) => setDescription(e.target.value)} className={inputCls} /></Field>
-                    <div className="col-span-2"><ImageField label="Main image (optional)" value={image} onChange={setImage} store="id" maxLength={50} placeholder="Upload, or a path like /images/name/hero.jpg" /></div>
+                    <div className="col-span-2">
+                        <span className="mb-1 block text-[11px] text-black/50">Photos (optional)</span>
+                        <PhotosField photos={photos} onChange={setPhotos} />
+                    </div>
                 </div>
-                <p className="m-0 mt-2 text-[11px] text-black/45">Upload a photo, or type the path of a file already in the storefront’s assets (up to 50 characters). More photos can be added from the catalog.</p>
+                <p className="m-0 mt-2 text-[11px] text-black/45">The first photo is the main one, used in listings and shown first on the product page. Move them left or right to change the order. You can add or change photos later from the product’s Edit content tab.</p>
             </section>
 
             {collections && collections.length > 0 && (

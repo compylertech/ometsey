@@ -14,21 +14,11 @@ const MAX_BYTES = 10 * 1024 * 1024;
  * address instead, and both work in a colourway because the storefront uses the value as an image
  * source as it is.
  */
-export function ImageField({ label, value, onChange, store = "url", maxLength, placeholder, currentUrl }: {
-    label: string; value: string; onChange: (next: string) => void;
-    /** What an upload saves: its full web address (the default), or its short id, for fields that hold an id (a product's main image). */
-    store?: "url" | "id";
-    maxLength?: number;
-    placeholder?: string;
-    /** For a field holding an id: the address of the picture it already points to, so it can be shown before anything is changed. */
-    currentUrl?: string | null;
-}) {
+export function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (next: string) => void }) {
     const { token, unauthorized } = useAdminData();
     const fileRef = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    // An id is not an address a browser can load, so the picture just uploaded is kept to show.
-    const [preview, setPreview] = useState<string | null>(currentUrl ?? null);
 
     async function pick(file: File | undefined) {
         if (!file) return;
@@ -38,16 +28,7 @@ export function ImageField({ label, value, onChange, store = "url", maxLength, p
         setBusy(true);
         try {
             const uploaded = await uploadImage(token, file);
-            const url = uploaded.secureUrl || uploaded.url || "";
-            if (store === "id") {
-                const id = uploaded.publicId ?? "";
-                if (!id) throw new Error("The upload didn’t return an image id. Please try again.");
-                if (maxLength && id.length > maxLength) throw new Error(`That image’s id is longer than ${maxLength} characters, so it can’t be saved here.`);
-                setPreview(url);
-                onChange(id);
-            } else {
-                onChange(url);
-            }
+            onChange(uploaded.secureUrl || uploaded.url || "");
         } catch (err) {
             if (err instanceof UnauthorizedError) return unauthorized();
             setError(err instanceof Error ? err.message : "The upload didn’t go through.");
@@ -57,18 +38,14 @@ export function ImageField({ label, value, onChange, store = "url", maxLength, p
         }
     }
 
-    // Typing replaces an uploaded id, so the old preview must not outlive it.
-    const loadable = value.startsWith("/") || value.startsWith("http");
-    const shown = store === "id" ? (loadable ? value : preview) : value;
-
     return (
         <div className="min-w-0">
             <span className="mb-1 block text-[11px] text-black/50">{label}</span>
             <div className="flex items-start gap-2">
                 <div className="grid h-[38px] w-[38px] shrink-0 place-items-center overflow-hidden border border-[var(--a-border)] bg-[var(--a-subtle)]">
-                    {shown ? <img src={shown} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] text-black/35">none</span>}
+                    {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <span className="text-[10px] text-black/35">none</span>}
                 </div>
-                <input value={value} onChange={(e) => { setPreview(null); onChange(e.target.value); }} placeholder={placeholder ?? "/images/… or upload"} aria-label={label} aria-invalid={maxLength ? value.length > maxLength : undefined} className={inputCls} />
+                <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="/images/… or upload" aria-label={label} className={inputCls} />
                 <button type="button" className="a-btn shrink-0" disabled={busy} onClick={() => fileRef.current?.click()}>{busy ? "Uploading…" : "Upload"}</button>
                 <input ref={fileRef} type="file" accept="image/*" hidden aria-label={`${label} file`} onChange={(e) => void pick(e.target.files?.[0])} />
             </div>

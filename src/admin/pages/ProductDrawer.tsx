@@ -5,12 +5,13 @@ import { Link } from "react-router-dom";
 
 // local imports
 import { formatMoney } from "../shared";
-import { addProductVariants, fetchProductDetail, fetchProductVariants, UnauthorizedError, updateProductContent, updateVariant, withRetry } from "../api";
+import { addProductVariants, fetchProductDetail, fetchProductImages, fetchProductVariants, UnauthorizedError, updateProductContent, updateVariant, withRetry } from "../api";
 import { useAdminData } from "../data";
 import { Notice, StatePill, Tabs, Td, Th, btn, btnSolid, inputCls, linkBtn } from "../ui";
 import type { AdminProductSummary, LabelValue, ProductAttributes, ProductDetail, ProductVariant, UpdateVariantRequest } from "../types";
 import { ProductCollections } from "./Collections";
-import { ImageField } from "./ImageField";
+import { PhotosField, photoPayload } from "./Photos";
+import type { Photo } from "./Photos";
 import { Revenue } from "./Revenue";
 import { SizeGenerator, VariantRowsEditor, blankRow, rowsState, toVariants } from "./VariantRows";
 import type { VariantRow } from "./VariantRows";
@@ -87,14 +88,25 @@ const isMoney = (raw: string) => /^\d+(\.\d{1,2})?$/.test(raw.trim());
  * the save starts from the attributes as loaded and changes only the keys edited here: anything
  * else on the product (colourways, pieces, other shipping fields) is sent back as it was.
  */
-function ContentEditor({ detail, imageUrl, onSaved }: { detail: ProductDetail; imageUrl: string | null; onSaved: (next: ProductDetail) => void }) {
+function ContentEditor({ detail, onSaved }: { detail: ProductDetail; onSaved: (next: ProductDetail) => void }) {
     const { token, unauthorized, reloadProducts } = useAdminData();
     const a: ProductAttributes = detail.attributes ?? {};
     const keys = useRef(1);
     const k = () => keys.current++;
 
-    // The main picture: an upload's short id, or a path to a file in the storefront's assets. Emptied, it is left as it is.
-    const [image, setImage] = useState(detail.primaryImageId ?? "");
+    // The pictures, main one first. The storefront shows the gallery when there is one, and the main picture alone otherwise.
+    const savedIds = (detail.imageIds?.length ? detail.imageIds : detail.primaryImageId ? [detail.primaryImageId] : []);
+    const [photos, setPhotos] = useState<Photo[]>(() => savedIds.map((id) => ({ id, url: null })));
+    // The saved ids are not addresses a browser can load, so the shop is asked for them, to show the thumbnails.
+    useEffect(() => {
+        let live = true;
+        fetchProductImages(token, detail.id).then((found) => {
+            if (!live) return;
+            const urls = new Map(found.map((f) => [f.id, f.url]));
+            setPhotos((cur) => cur.map((p) => (p.url ? p : { ...p, url: urls.get(p.id) ?? null })));
+        }).catch(() => undefined);
+        return () => { live = false; };
+    }, [token, detail.id]);
     const [brand, setBrand] = useState(detail.brand ?? "");
     const [shortDescription, setShortDescription] = useState(detail.shortDescription ?? "");
     const [description, setDescription] = useState(detail.description ?? "");
@@ -106,9 +118,9 @@ function ContentEditor({ detail, imageUrl, onSaved }: { detail: ProductDetail; i
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
 
-    const imageChanged = image.trim() !== "" && image.trim() !== (detail.primaryImageId ?? "");
+    // Removing every photo leaves them as they were: a product is never saved with none by accident.
+    const photosChanged = photos.length > 0 && (photos.map((p) => p.id).join("\n") !== savedIds.join("\n") || photos[0].id !== (detail.primaryImageId ?? ""));
     const problems = [
-        image.length > 50 && "The main image path can be 50 characters at most.",
         [...details, ...shipment].some((r) => !r.a.trim()) && "Every details and shipment row needs a label.",
         rates.some((r) => !/^[A-Za-z]{2}$/.test(r.a.trim()) || !isMoney(r.b)) && "Each shipping rate needs a 2-letter country code and an amount like 45 or 12.50.",
         new Set(rates.map((r) => r.a.trim().toUpperCase())).size !== rates.length && "Each country can only appear once in shipping rates.",
@@ -132,12 +144,12 @@ function ContentEditor({ detail, imageUrl, onSaved }: { detail: ProductDetail; i
             if (Object.keys(shipping).length) next.shipping = shipping; else delete next.shipping;
 
             const updated = await updateProductContent(token, detail.id, {
-                ...(imageChanged ? { primaryImageId: image.trim() } : {}),
+                ...(photosChanged ? photoPayload(photos) : {}),
                 brand: brand.trim(), shortDescription: shortDescription.trim(), description: description.trim(), attributes: next,
             });
             onSaved({ ...detail, ...updated, attributes: updated.attributes ?? next });
             // The product list holds the picture's address, so it is asked again to show the new one.
-            if (imageChanged) void reloadProducts();
+            if (photosChanged) void reloadProducts();
             setSaved(true);
         } catch (err) {
             if (err instanceof UnauthorizedError) return unauthorized();
@@ -166,9 +178,9 @@ function ContentEditor({ detail, imageUrl, onSaved }: { detail: ProductDetail; i
         <div className="space-y-6 text-[13px]">
             <Notice tone="warn">Changes appear on the live storefront as soon as you save.</Notice>
 
-            <Section title="Main image">
-                <ImageField label="Picture" value={image} onChange={(v) => { setSaved(false); setImage(v); }} store="id" maxLength={50} currentUrl={imageUrl} placeholder="Upload, or a path like /images/name/hero.jpg" />
-                <p className="m-0 mt-1 text-[11px] text-black/45">Upload a new photo to replace the current one. It is used in listings and at the top of the product page.</p>
+            <Section title="Photos">
+                <PhotosField photos={photos} onChange={(next) => { setSaved(false); setPhotos(next); }} />
+                <p className="m-0 mt-2 text-[11px] text-black/45">The first photo is the main one, used in listings and shown first on the product page. Move photos to change the order, or remove one. Press Save changes to apply.</p>
             </Section>
 
             <Section title="Text">
@@ -390,7 +402,7 @@ export function ProductDrawerBody({ product: opened }: { product: AdminProductSu
         <div className="space-y-6">
             <Tabs value={tab} onChange={setTab} items={[{ id: "overview", label: "Overview" }, { id: "edit", label: "Edit content" }, { id: "variants", label: "Variants", count: variants.length }]} />
             {tab === "overview" && <Overview product={product} detail={detail} />}
-            {tab === "edit" && <ContentEditor detail={detail} imageUrl={product.imageUrl ?? null} onSaved={setDetail} />}
+            {tab === "edit" && <ContentEditor detail={detail} onSaved={setDetail} />}
             {tab === "variants" && <Variants product={product} variants={variants} onChanged={() => { void reloadProducts(); void fetchProductVariants(token, product.id).then(setVariants).catch(() => undefined); }} />}
         </div>
     );

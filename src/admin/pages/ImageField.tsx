@@ -6,7 +6,7 @@ import { UnauthorizedError, uploadImage } from "../api";
 import { useAdminData } from "../data";
 import { inputCls } from "../ui";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 60 * 1024 * 1024;
 
 /**
  * An image the storefront shows: a thumbnail, the address it is stored under, and an Upload button.
@@ -24,7 +24,7 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
         if (!file) return;
         setError(null);
         if (!file.type.startsWith("image/")) return setError("Choose an image file.");
-        if (file.size > MAX_BYTES) return setError("That image is over 10 MB.");
+        if (file.size > MAX_BYTES) return setError("That image is over 60 MB.");
         setBusy(true);
         try {
             const uploaded = await uploadImage(token, file);

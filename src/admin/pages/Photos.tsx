@@ -6,7 +6,7 @@ import { UnauthorizedError, uploadImage } from "../api";
 import { useAdminData } from "../data";
 import { inputCls } from "../ui";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 60 * 1024 * 1024;
 const MAX_ID = 50;
 export const MAX_PHOTOS = 12;
 
@@ -42,7 +42,7 @@ export function PhotosField({ photos, onChange }: { photos: Photo[]; onChange: (
         for (const file of list) {
             if (next.length >= MAX_PHOTOS) { problems.push(`A product can have ${MAX_PHOTOS} photos at most.`); break; }
             if (!file.type.startsWith("image/")) { problems.push(`${file.name} isn’t an image.`); continue; }
-            if (file.size > MAX_BYTES) { problems.push(`${file.name} is over 10 MB.`); continue; }
+            if (file.size > MAX_BYTES) { problems.push(`${file.name} is over 60 MB.`); continue; }
             try {
                 const up = await uploadImage(token, file);
                 const id = up.publicId ?? "";

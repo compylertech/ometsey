@@ -1,4 +1,5 @@
 import { API_BASE_URL, TENANT_ID } from "@/config";
+import { accessParam } from "@/lib/early";
 import type { CheckoutRequest, CheckoutResponse, GridResponse, OrderStatusResponse, Quote, QuoteRequest, Popup, SaleDiscount, SavedPage, ShippingRates, StorefrontCollection, StorefrontProduct } from "@/lib/storefront-types";
 
 /** A refusal from the server, keeping its code: some cases need their own screen. */
@@ -32,17 +33,17 @@ async function request<T>(path: string, signal?: AbortSignal, body?: unknown, to
  * currency is always sent: it is what keeps the cache key per currency.
  */
 export function fetchProductGrid(currency: string, page = 0, signal?: AbortSignal): Promise<GridResponse> {
-    return request<GridResponse>(`/products?${new URLSearchParams({ currency, page: String(page), size: "100" })}`, signal);
+    return request<GridResponse>(`/products?${new URLSearchParams({ currency, page: String(page), size: "100", ...accessParam() })}`, signal);
 }
 
 /** One product with its images and variants. A currency it can't be priced in is refused (400). */
 export function fetchProductDetail(slug: string, currency: string, signal?: AbortSignal): Promise<StorefrontProduct> {
-    return request<StorefrontProduct>(`/products/${encodeURIComponent(slug)}?currency=${encodeURIComponent(currency)}`, signal);
+    return request<StorefrontProduct>(`/products/${encodeURIComponent(slug)}?${new URLSearchParams({ currency, ...accessParam() })}`, signal);
 }
 
 /** The collections that have at least one live product, in display order. */
 export function fetchCollections(signal?: AbortSignal): Promise<StorefrontCollection[]> {
-    return request<StorefrontCollection[]>("/collections", signal);
+    return request<StorefrontCollection[]>(`/collections${Object.keys(accessParam()).length ? `?${new URLSearchParams(accessParam())}` : ""}`, signal);
 }
 
 /** What the shop charges for shipping, set from its admin. Empty zones when it has not set any up. */

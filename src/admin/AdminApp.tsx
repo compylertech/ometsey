@@ -25,6 +25,7 @@ import { Products } from "./pages/Products";
 import { Settings } from "./pages/Settings";
 import { Pages } from "./pages/Pages";
 import { Popups } from "./pages/Popups";
+import { Campaigns } from "./pages/Campaigns";
 import { Shipping } from "./pages/Shipping";
 import type { AdminSession } from "./types";
 
@@ -151,6 +152,7 @@ export default function AdminApp() {
                                     <Route path="gift-cards" element={<GiftCards />} />
                                     <Route path="shipping" element={<Shipping />} />
                                     <Route path="popups" element={<Popups />} />
+                                    <Route path="campaigns" element={<Campaigns />} />
                                     <Route path="pages" element={<Pages />} />
                                     <Route path="settings" element={<Settings onSignOut={signOut} session={session} />} />
                                     <Route path="*" element={<Navigate to={ADMIN} replace />} />

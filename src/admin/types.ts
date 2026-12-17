@@ -693,3 +693,59 @@ export interface IssueGiftCardRequest {
 }
 
 export type GiftCardAction = "resend" | "disable" | "enable" | "adjust" | "extend";
+
+// ---------- collection launches ----------
+
+export type LaunchMode = "EARLY_ACCESS" | "EVERYONE";
+export type LaunchPhase = "SCHEDULED" | "EARLY_ACCESS" | "LIVE" | "CANCELLED";
+export type LaunchEmailState = "NONE" | "PENDING" | "SENDING" | "SENT" | "EMPTY" | "FAILED";
+
+/** A new collection going live: when, who sees it first, and the email that tells the campaign's subscribers. */
+export interface CollectionLaunch {
+    id: string;
+    name: string;
+    /** The campaign's short name, from its sign-up link (/join?c=slug). */
+    slug: string;
+    collectionId: string;
+    collectionName: string | null;
+    collectionSlug: string | null;
+    mode: LaunchMode;
+    phase: LaunchPhase;
+    earlyAccessAt: string | null;
+    publicAt: string;
+    launchedAt: string | null;
+    launchNote: string | null;
+    /** Products in the collection that are not on sale yet, and how many it has. */
+    hiddenProducts: number;
+    totalProducts: number;
+    /** People who signed up through the campaign and confirmed, and how many of them can be emailed. */
+    signups: number;
+    subscribers: number;
+    signupLink: string;
+    /** The link the email carries: private for early access, the collection page otherwise. */
+    accessLink: string;
+    sendEmail: boolean;
+    emailSubject: string | null;
+    emailHeading: string | null;
+    emailBody: string | null;
+    emailButton: string | null;
+    emailTemplateKey: string | null;
+    emailState: LaunchEmailState;
+    emailError: string | null;
+    emailSentAt: string | null;
+    emailProgress: { state: string; total: number; sent: number; failed: number; skipped: number } | null;
+}
+
+export interface SaveLaunchRequest {
+    name: string;
+    slug?: string;
+    collectionId: string;
+    mode: LaunchMode;
+    earlyAccessAt: string | null;
+    publicAt: string;
+    sendEmail: boolean;
+    emailSubject: string;
+    emailHeading: string;
+    emailBody: string;
+    emailButton: string;
+}

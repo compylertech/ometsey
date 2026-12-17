@@ -27,6 +27,7 @@ export const NAV_GROUPS: NavGroup[] = [
         { label: "Pages", to: `${ADMIN}/pages`, icon: Icons.pages },
     ] },
     { label: "Marketing", items: [
+        { label: "Campaigns", to: `${ADMIN}/campaigns`, icon: Icons.campaign },
         { label: "Discounts", to: `${ADMIN}/discounts`, icon: Icons.discounts },
         { label: "Emails", to: `${ADMIN}/emails`, icon: Icons.emails },
         { label: "Pop-ups", to: `${ADMIN}/popups`, icon: Icons.popup },

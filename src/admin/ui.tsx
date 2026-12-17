@@ -171,6 +171,7 @@ export const Icons = {
     settings: <svg {...ic}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" /></svg>,
     shipping: <svg {...ic}><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7" /><circle cx="6.5" cy="17.5" r="1.8" /><circle cx="16.5" cy="17.5" r="1.8" /></svg>,
     pages: <svg {...ic}><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 12h7M9 16h7" /></svg>,
+    campaign: <svg {...ic}><path d="M3 11v2a1 1 0 001 1h3l8 5V5L7 10H4a1 1 0 00-1 1z" /><path d="M18.5 8.5a5 5 0 010 7" /></svg>,
     popup: <svg {...ic}><rect x="4" y="3" width="16" height="18" /><path d="M4 8h16M7 14h10M9 17.5h6" /></svg>,
     gift: <svg {...ic}><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10.5 3 8 3.5 8.5 7 12 7zm0 0s1.5-4 4-3.5S15.5 7 12 7z" /></svg>,
     revenue: <svg {...ic}><path d="M12 2v20M17 6.5C16 5 14 4.5 12 4.5c-2.5 0-4.5 1.2-4.5 3s1.8 2.6 4.5 3 4.5 1.2 4.5 3-2 3-4.5 3c-2.2 0-4.2-.7-5.2-2.2" /></svg>,

@@ -39,6 +39,8 @@ import type {
     AdminStockView,
     UpdateVariantRequest,
     SetExchangeRateRequest,
+    CollectionLaunch,
+    SaveLaunchRequest,
     MarkPaidRequest,
     ProductAttributes,
     ProductDetail,
@@ -593,4 +595,43 @@ export function saveSavedPage(token: string, slug: string, body: SavePageBody): 
 /** Deletes the shop's version, so the page goes back to the built-in text. */
 export function revertSavedPage(token: string, slug: string): Promise<void> {
     return request<void>(`${DISCOUNT_BASE}/pages/${encodeURIComponent(slug)}`, { method: "DELETE" }, token);
+}
+
+
+// ---------- collection launches ----------
+
+const LAUNCH_BASE = `${DISCOUNT_BASE}/launches`;
+
+export function fetchLaunches(token: string): Promise<CollectionLaunch[]> {
+    return request<CollectionLaunch[]>(LAUNCH_BASE, { method: "GET" }, token);
+}
+
+export function createLaunch(token: string, payload: SaveLaunchRequest): Promise<CollectionLaunch> {
+    return request<CollectionLaunch>(LAUNCH_BASE, { method: "POST", body: JSON.stringify(payload) }, token);
+}
+
+export function updateLaunch(token: string, id: string, payload: SaveLaunchRequest): Promise<CollectionLaunch> {
+    return request<CollectionLaunch>(`${LAUNCH_BASE}/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(payload) }, token);
+}
+
+export function cancelLaunch(token: string, id: string): Promise<CollectionLaunch> {
+    return request<CollectionLaunch>(`${LAUNCH_BASE}/${encodeURIComponent(id)}/cancel`, { method: "POST" }, token);
+}
+
+export function deleteLaunch(token: string, id: string): Promise<void> {
+    return request<void>(`${LAUNCH_BASE}/${encodeURIComponent(id)}`, { method: "DELETE" }, token);
+}
+
+/** Makes the products live now instead of at the scheduled time. */
+export function launchNow(token: string, id: string): Promise<CollectionLaunch> {
+    return request<CollectionLaunch>(`${LAUNCH_BASE}/${encodeURIComponent(id)}/launch-now`, { method: "POST" }, token);
+}
+
+/** Sends the email now to everyone who signed up through the campaign. Only once the products are live. */
+export function sendLaunchEmail(token: string, id: string): Promise<CollectionLaunch> {
+    return request<CollectionLaunch>(`${LAUNCH_BASE}/${encodeURIComponent(id)}/send-email`, { method: "POST" }, token);
+}
+
+export function testLaunchEmail(token: string, id: string, to: string): Promise<unknown> {
+    return request<unknown>(`${LAUNCH_BASE}/${encodeURIComponent(id)}/test-email`, { method: "POST", body: JSON.stringify({ to }) }, token);
 }

@@ -14,19 +14,21 @@ const MAX_BYTES = 10 * 1024 * 1024;
  * address instead, and both work in a colourway because the storefront uses the value as an image
  * source as it is.
  */
-export function ImageField({ label, value, onChange, store = "url", maxLength, placeholder }: {
+export function ImageField({ label, value, onChange, store = "url", maxLength, placeholder, currentUrl }: {
     label: string; value: string; onChange: (next: string) => void;
     /** What an upload saves: its full web address (the default), or its short id, for fields that hold an id (a product's main image). */
     store?: "url" | "id";
     maxLength?: number;
     placeholder?: string;
+    /** For a field holding an id: the address of the picture it already points to, so it can be shown before anything is changed. */
+    currentUrl?: string | null;
 }) {
     const { token, unauthorized } = useAdminData();
     const fileRef = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     // An id is not an address a browser can load, so the picture just uploaded is kept to show.
-    const [preview, setPreview] = useState<string | null>(null);
+    const [preview, setPreview] = useState<string | null>(currentUrl ?? null);
 
     async function pick(file: File | undefined) {
         if (!file) return;

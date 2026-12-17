@@ -11,6 +11,7 @@ import type { VariantRow } from "./VariantRows";
 import type { AdminProductSummary } from "../types";
 import { CollectionPicker, toRef, useCollectionList } from "./Collections";
 import { ImageField } from "./ImageField";
+import { CURRENCIES } from "@/lib/money";
 const Field = ({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) => (
     <label className={`block ${className}`}><span className="mb-1 block text-[11px] text-black/50">{label}</span>{children}</label>
 );
@@ -34,7 +35,9 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
     const [shortDescription, setShortDescription] = useState("");
     const [description, setDescription] = useState("");
     const [image, setImage] = useState("");
-    const [currency, setCurrency] = useState(products[0]?.currency ?? "USD");
+    const [currency, setCurrency] = useState(products[0]?.currency ?? "GHS");
+    // The currencies the shop sells in, plus any other one a product already uses.
+    const currencies = [...new Set(["GHS", "USD", ...products.map((p) => p.currency).filter(Boolean)])];
     const [price, setPrice] = useState("");
     const [rows, setRows] = useState<VariantRow[]>([]);
     const [busy, setBusy] = useState(false);
@@ -127,7 +130,9 @@ export function AddProduct({ onClose, onCreated }: { onClose: () => void; onCrea
             <section>
                 <Heading>Price</Heading>
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Currency"><input value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value)} className={`${inputCls} uppercase`} /></Field>
+                    <Field label="Currency"><select value={currency} onChange={(e) => setCurrency(e.target.value)} className={inputCls}>
+                        {currencies.map((c) => <option key={c} value={c}>{(CURRENCIES as Record<string, { label: string }>)[c]?.label ?? c}</option>)}
+                    </select></Field>
                     <Field label="Price"><input value={price} inputMode="decimal" placeholder={rows.length ? "Optional: highest variant if blank" : "Required without variants"} aria-invalid={!!price.trim() && !validPrice(price)} onChange={(e) => setPrice(e.target.value)} className={inputCls} /></Field>
                 </div>
             </section>

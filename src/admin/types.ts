@@ -300,6 +300,8 @@ export interface UpdateVariantRequest {
 
 /** A partial update: what is omitted is left alone. Never `status`, `active`, `slug` or prices. */
 export interface UpdateProductContent {
+    /** The main picture: an upload's short id or a storefront path, 50 characters at most. Left out, it is unchanged. */
+    primaryImageId?: string;
     brand?: string;
     shortDescription?: string;
     description?: string;

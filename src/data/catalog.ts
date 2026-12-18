@@ -256,6 +256,12 @@ export const money = (n: number) => `₵ ${n.toLocaleString("en-US", { minimumFr
 
 /** Homepage imagery, all from ometsey.com. */
 export const HERO_SLIDES = [
+    "/images/hero/slide-4.jpeg",
+    "/images/hero/slide-5.jpeg",
+];
+
+/** The earlier landscape banners, kept for the gallery page. */
+export const EARLIER_HERO_SLIDES = [
     "/images/hero/slide-1.jpeg",
     "/images/hero/slide-2.jpeg",
     "/images/hero/slide-3.jpeg",

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { PageShell } from "@/components/Form"
-import { BEST_SELLERS, HERO_SLIDES } from "@/data/catalog"
+import { BEST_SELLERS, EARLIER_HERO_SLIDES, HERO_SLIDES } from "@/data/catalog"
 import { useProducts } from "@/store/shop"
 
 /** Every campaign and product photograph we hold. The live Gallery page is empty, so this stands in for it. */
 const COLLECTION_SHOTS = ["/images/collections/IMG_0080-scaled.jpg", "/images/collections/0F7A5210-scaled.jpg", "/images/collections/IMG_9777-scaled.jpg"];
-const CAMPAIGN = [...HERO_SLIDES, ...COLLECTION_SHOTS, ...BEST_SELLERS.map((t) => t.image)];
+const CAMPAIGN = [...HERO_SLIDES, ...EARLIER_HERO_SLIDES, ...COLLECTION_SHOTS, ...BEST_SELLERS.map((t) => t.image)];
 
 export function Gallery() {
     const products = useProducts();

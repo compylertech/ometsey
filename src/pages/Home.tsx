@@ -86,7 +86,8 @@ export function Home() {
     const collection = productsFor(products, "sculpted-elegance-2026-holiday");
     const others = collection.filter((p) => !p.tags.includes("new-in"));
     const refined = (others.length >= 4 ? others : collection).slice(0, 4);
-    const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
+    // const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
+    const newIn = (collection).slice(4, collection.length - 1);
     // Each collection is pictured by one of its own pieces, in the shop's order.
     const menu = useMenu();
     const tiles = menu.home.flatMap((c) => {

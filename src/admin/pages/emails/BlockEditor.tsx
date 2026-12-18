@@ -184,7 +184,16 @@ export function BlockList({ blocks, onChange, variables, kind }: BlockListProps)
                         </span>
                     </div>
 
-                    {block.type === "HEADING" && <VarField label="Heading" value={block.text ?? ""} onChange={(v) => set(i, { ...block, text: v })} variables={variables} kind={kind} />}
+                    {block.type === "HEADING" && (
+                        <div className="space-y-3">
+                            <VarField label="Heading" value={block.text ?? ""} onChange={(v) => set(i, { ...block, text: v })} variables={variables} kind={kind} />
+                            <label className="block"><span className="mb-1 block text-[11px] text-black/50">Position</span>
+                                <select value={block.align === "center" ? "center" : "left"} onChange={(e) => set(i, { ...block, align: e.target.value === "center" ? "center" : null })} className={inputCls}>
+                                    <option value="left">Left</option>
+                                    <option value="center">Middle</option>
+                                </select></label>
+                        </div>
+                    )}
                     {block.type === "TEXT" && <VarField label="Text (a blank line starts a new paragraph)" multiline value={block.text ?? ""} onChange={(v) => set(i, { ...block, text: v })} variables={variables} kind={kind} />}
                     {block.type === "IMAGE" && (
                         <div className="space-y-3">
@@ -198,6 +207,11 @@ export function BlockList({ blocks, onChange, variables, kind }: BlockListProps)
                         <div className="space-y-3">
                             <VarField label="Button text" value={block.label ?? ""} onChange={(v) => set(i, { ...block, label: v })} variables={variables} kind={kind} />
                             <VarField label="Goes to (a page on the shop like /new, a full https:// address, or a variable)" value={block.url ?? ""} onChange={(v) => set(i, { ...block, url: v })} variables={variables} kind={kind} />
+                            <label className="block"><span className="mb-1 block text-[11px] text-black/50">Position</span>
+                                <select value={block.align === "center" ? "center" : "left"} onChange={(e) => set(i, { ...block, align: e.target.value === "center" ? "center" : null })} className={inputCls}>
+                                    <option value="left">Left</option>
+                                    <option value="center">Middle</option>
+                                </select></label>
                         </div>
                     )}
                     {block.type === "PRODUCT" && <ProductPicker block={block} onChange={(next) => set(i, next)} />}

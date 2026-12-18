@@ -535,6 +535,8 @@ export interface EmailBlock {
     /** The exact image chosen from the product, as the server stores it. */
     imageId?: string | null;
     showPrice?: boolean | null;
+    /** Buttons only: "center" puts it in the middle. */
+    align?: string | null;
 }
 
 export interface EmailTemplate {

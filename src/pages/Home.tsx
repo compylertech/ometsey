@@ -5,6 +5,9 @@ import { useMenu } from "@/lib/menu"
 import { useProducts } from "@/store/shop"
 import { ProductCard } from "@/components/ProductCard"
 
+/** Where each hero picture is anchored (horizontal, vertical), so faces stay in view when it is cropped to the screen. */
+const HERO_FRAMING = ["object-[50%_22%] md:object-[50%_17%]", "object-[50%_22%] md:object-[50%_19%]"];
+
 function Hero() {
     const [i, setI] = useState(0);
     useEffect(() => {
@@ -14,22 +17,15 @@ function Hero() {
     return (
         <section className="relative h-[calc(100vh-45px)] min-h-[560px] overflow-hidden bg-black">
             <h1 className="sr-only">Ometsey: contemporary womenswear from Ghana</h1>
-            {/* The pictures are portrait, so on a wide screen they sit side by side and fill it without being cropped away. */}
-            <div className="absolute inset-0 hidden grid-cols-2 gap-px bg-black md:grid">
-                {HERO_SLIDES.map((src, n) => (
-                    <img key={src} src={src} alt={n === 0 ? "Ometsey womenswear campaign" : ""} aria-hidden={n === 0 ? undefined : true} fetchPriority="high" style={{ objectPosition: "50% 22%" }} className="h-full w-full object-cover" />
-                ))}
-            </div>
-            {/* On a phone one picture fills the screen, and they take turns. */}
-            <div className="absolute inset-0 md:hidden">
-                {HERO_SLIDES.map((src, n) => (
-                    <img key={src} src={src} alt="" aria-hidden fetchPriority={n === 0 ? "high" : undefined} style={{ objectPosition: "50% 22%" }} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${n === i ? "opacity-100" : "opacity-0"}`} />
-                ))}
-            </div>
+            {/* The pictures are portrait, so each is framed on the models: a wide band on a computer, the whole height on a phone. */}
+            {HERO_SLIDES.map((src, n) => (
+                <img key={src} src={src} alt={n === 0 ? "Ometsey womenswear campaign" : ""} aria-hidden={n === 0 ? undefined : true} fetchPriority={n === 0 ? "high" : undefined}
+                    className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${HERO_FRAMING[n] ?? "object-center"} ${n === i ? "opacity-100" : "opacity-0"}`} />
+            ))}
             <div className="absolute inset-0 bg-black/20" />
             <div className="absolute inset-x-0 bottom-0 pb-12 text-center text-white">
                 <Link to="/collections/all" className="label ulink inline-block">Shop Now</Link>
-                <div className="mt-6 flex justify-center gap-2 md:hidden">
+                <div className="mt-6 flex justify-center gap-2">
                     {HERO_SLIDES.map((_, n) => (
                         <button key={n} aria-label={`Slide ${n + 1}`} onClick={() => setI(n)}
                             className={`h-1.5 w-1.5 rounded-full ${n === i ? "bg-white" : "bg-white/40"}`} />

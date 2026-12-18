@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ometsey — Order details</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF9F4}
+a{color:#1C1B19}a:hover{color:#2B3A4A}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FBF9F4; color: #1C1B19; font-family: Montserrat, system-ui, sans-serif; font-size: 14px; line-height: 1.6">
+<header style="border-bottom: 1px solid #E7E2D8; background: #FBF9F4">
+<div style="max-width: 1280px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; min-height: 44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Continue shopping</a>
+<a href="#" style="font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 500; letter-spacing: 0.32em; text-decoration: none; padding-left: 0.32em">OMETSEY</a>
+<nav style="display: flex; align-items: center; gap: 4px">
+<button aria-label="Search" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<button aria-label="Wishlist" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+<button aria-label="Shopping bag" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+</nav></div></header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+<aside style="flex: 1 1 220px; max-width: 260px; min-width: 200px">
+<p style="margin: 0 0 4px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: #6B665D">Hello, Test</p>
+<nav aria-label="Account" style="display: flex; flex-direction: column">
+<a href="Main.dc.html" aria-current="page" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; font-weight: 600; color: #1C1B19">Orders</a>
+<a href="Wishlist.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Wishlist</a>
+<a href="Addresses.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Addresses</a>
+<a href="AccountDetails.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Account details</a>
+<a href="Measurements.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Measurements &amp; sizing</a>
+<button style="margin-top: 24px; min-height: 44px; border: 1px solid #1C1B19; background: transparent; color: #1C1B19; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase">Sign out</button>
+</nav></aside>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<nav aria-label="Breadcrumb" style="font-size: 12px; color: #6B665D"><a href="Main.dc.html" style="color: #6B665D">My account</a> / Orders / ORD-20261201-000004</nav>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div><p style="margin: 0 0 6px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600; color: #6B665D">Order</p><h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 40px; line-height: 1.1">ORD-20261201-000004</h1><p style="margin: 8px 0 0; color: #6B665D">Placed 1 December 2026 · 1 item</p></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button style="min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #1C1B19; background: transparent; color: #1C1B19; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; box-sizing: border-box">Download invoice</button><button style="min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: #1C1B19; color: #FBF9F4; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase">Contact client care</button></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 28px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px"><h2 style="margin: 0; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Order status</h2><span style="font-size: 12px; font-weight: 600; color: #1F5A3D; background: #E3EFE6; padding: 4px 12px; border-radius: 999px">Paid · Preparing to ship</span></div>
+<ol style="list-style: none; margin: 0; padding: 0">
+<li style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; background: #2B3A4A; display: grid; place-items: center; flex: none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FBF9F4" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span style="flex: 1; width: 2px; min-height: 28px; background: #2B3A4A"></span></div><div style="padding-bottom: 18px"><div style="font-weight: 600; ">Order placed</div><div style="font-size: 12px; color: #6B665D">1 December 2026</div></div></li>
+<li style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; background: #2B3A4A; display: grid; place-items: center; flex: none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FBF9F4" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span style="flex: 1; width: 2px; min-height: 28px; background: #2B3A4A"></span></div><div style="padding-bottom: 18px"><div style="font-weight: 600; ">Payment confirmed</div><div style="font-size: 12px; color: #6B665D">1 December 2026</div></div></li>
+<li style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #CFC8BA; background: #FBF9F4; box-sizing: border-box; flex: none"></span><span style="flex: 1; width: 2px; min-height: 28px; background: #E7E2D8"></span></div><div style="padding-bottom: 18px"><div style="font-weight: 400; color: #6B665D">Shipped</div><div style="font-size: 12px; color: #6B665D">Tracking number will appear here</div></div></li>
+<li style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #CFC8BA; background: #FBF9F4; box-sizing: border-box; flex: none"></span><span style="flex: 1; width: 2px; min-height: 28px; background: #E7E2D8"></span></div><div style="padding-bottom: 18px"><div style="font-weight: 400; color: #6B665D">Out for delivery</div><div style="font-size: 12px; color: #6B665D">—</div></div></li>
+<li style="display: flex; gap: 16px"><div style="display: flex; flex-direction: column; align-items: center"><span style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid #CFC8BA; background: #FBF9F4; box-sizing: border-box; flex: none"></span></div><div style="padding-bottom: 18px"><div style="font-weight: 400; color: #6B665D">Delivered</div><div style="font-size: 12px; color: #6B665D">—</div></div></li>
+</ol>
+</section>
+<section style="border: 1px solid #E7E2D8; background: #FFFFFF">
+<h2 style="margin: 0; padding: 20px 28px; border-bottom: 1px solid #E7E2D8; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Items</h2>
+<div style="display: flex; gap: 24px; padding: 24px 28px; flex-wrap: wrap; align-items: center">
+<img src="campaign.jpg" alt="Anna Trouser Set" style="width: 112px; height: 144px; object-fit: cover; object-position: 70% 40%; display: block">
+<div style="flex: 1 1 200px"><div style="font-family: 'Cormorant Garamond', serif; font-size: 26px; line-height: 1.2">Anna Trouser Set</div><div style="color: #6B665D; margin-top: 6px">Size UK 12 · Qty 1</div><a href="#" style="display: inline-block; margin-top: 10px; font-size: 13px">Buy again</a></div>
+<div style="font-weight: 600">₵1,450.00</div>
+</div>
+</section>
+</div>
+<div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 24px">
+<h2 style="margin: 0 0 16px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Summary</h2>
+<div style="display: flex; justify-content: space-between; padding: 6px 0"><span style="color: #6B665D">Subtotal</span><span>₵1,450.00</span></div>
+<div style="display: flex; justify-content: space-between; padding: 6px 0"><span style="color: #6B665D">Delivery</span><span>[DELIVERY FEE]</span></div>
+<div style="display: flex; justify-content: space-between; padding: 14px 0 0; margin-top: 8px; border-top: 1px solid #E7E2D8; font-weight: 600"><span>Total paid</span><span>₵1,450.00</span></div>
+</section>
+<section style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 24px">
+<h2 style="margin: 0 0 12px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Delivery</h2>
+<div>Test</div><div style="color: #6B665D">[Street / landmark]<br>[City / town], [Region]<br>[Phone]</div>
+</section>
+<section style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 24px">
+<h2 style="margin: 0 0 12px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Payment</h2>
+<div style="color: #6B665D">[Payment method] · Paid 1 December 2026</div>
+</section>
+<section style="background: #F4F0E8; border: 1px solid #E7E2D8; padding: 24px">
+<h2 style="margin: 0 0 8px; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Returns &amp; alterations</h2>
+<p style="margin: 0 0 12px; color: #5B574F">Not the right fit? Start a return or request an alteration once your order is delivered.</p>
+<a href="#" style="font-size: 13px">Read the returns policy</a>
+</section>
+</div>
+</div>
+</div>
+</main>
+<footer style="border-top: 1px solid #E7E2D8"><div style="max-width: 1280px; margin: 0 auto; padding: 24px 32px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #6B665D"><span>© 2026 Ometsey</span><span>Shipping · Returns · Size guide · Privacy</span></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -42,7 +42,7 @@ function SectionHead({ eyebrow, title, to }: { eyebrow?: string; title: string; 
         <div className="mb-8 text-center">
             {eyebrow && <p className="mb-1 text-[9px] uppercase tracking-[0.1em]">{eyebrow}</p>}
             <h2 className="text-[22px] font-light uppercase tracking-wide text-brand">{title}</h2>
-            {to && <Link to={to} className="label ulink mt-3 inline-block">Shop</Link>}
+            {to && <Link to={to} className="label ulink mt-3 inline-block">Shop Now</Link>}
         </div>
     )
 }
@@ -83,7 +83,7 @@ export function Home() {
     const products = useProducts();
     // Nothing appears twice: the pieces marked new are kept for "New In", so the collection shows its others
     // (unless it has too few of them to fill a row).
-    const collection = productsFor(products, "refined-basics-ii");
+    const collection = productsFor(products, "sculpted-elegance-2026-holiday");
     const others = collection.filter((p) => !p.tags.includes("new-in"));
     const refined = (others.length >= 4 ? others : collection).slice(0, 4);
     const newIn = products.filter((p) => p.tags.includes("new-in") && !refined.includes(p)).slice(0, 4);
@@ -97,7 +97,7 @@ export function Home() {
         <>
             <Hero />
 
-            <ProductRow title="Refined Basics II" to="/collections/refined-basics-ii" products={refined} />
+            <ProductRow title="Sculpted Elegance 2026 Holiday" to="/collections/sculpted-elegance-2026-holiday" products={refined} />
             <ProductRow eyebrow="Just landed" title="New In" to="/collections/new-in" products={newIn} />
             <Tiles title="Collections" items={tiles} columns="grid-cols-2 lg:grid-cols-4" />
             <Tiles title="Best Sellers" items={BEST_SELLERS} columns="md:grid-cols-3" />

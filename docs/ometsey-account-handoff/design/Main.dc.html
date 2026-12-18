@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ometsey — My Account</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FBF9F4}
+a{color:#1C1B19}a:hover{color:#2B3A4A}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FBF9F4; color: #1C1B19; font-family: Montserrat, system-ui, sans-serif; font-size: 14px; line-height: 1.6">
+
+  <!-- Top bar -->
+  <header style="border-bottom: 1px solid #E7E2D8; background: #FBF9F4">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+      <a href="#" style="display: flex; align-items: center; gap: 8px; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; min-height: 44px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Continue shopping
+      </a>
+      <a href="#" style="font-family: 'Cormorant Garamond', serif; font-size: 30px; font-weight: 500; letter-spacing: 0.32em; text-decoration: none; padding-left: 0.32em">OMETSEY</a>
+      <nav style="display: flex; align-items: center; gap: 4px">
+        <button aria-label="Search" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+        <button aria-label="Wishlist" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+        <button aria-label="Shopping bag" style="width: 44px; height: 44px; border: 0; background: transparent; color: #1C1B19; display: grid; place-items: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section style="max-width: 1280px; margin: 0 auto; padding: 32px 32px 0">
+    <div style="display: flex; flex-wrap: wrap; background: #2B3A4A; color: #FBF9F4; overflow: hidden">
+      <div style="flex: 1 1 420px; padding: 56px 56px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px">
+        <div>
+          <p style="margin: 0 0 12px; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: #D9CFBD">My account</p>
+          <h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: 64px; line-height: 1.05">Hello, <span style="font-style: italic">Test</span></h1>
+          <p style="margin: 16px 0 0; color: #D9CFBD">admin+1@compyler.io</p>
+        </div>
+        <div style="display: flex; gap: 40px; flex-wrap: wrap; border-top: 1px solid rgba(251,249,244,0.2); padding-top: 24px">
+          <div><div style="font-family: 'Cormorant Garamond', serif; font-size: 32px; line-height: 1">1</div><div style="font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #D9CFBD; margin-top: 6px">Order</div></div>
+          <div><div style="font-family: 'Cormorant Garamond', serif; font-size: 32px; line-height: 1">₵1,450</div><div style="font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #D9CFBD; margin-top: 6px">Total spent</div></div>
+          <div><div style="font-family: 'Cormorant Garamond', serif; font-size: 32px; line-height: 1">0</div><div style="font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #D9CFBD; margin-top: 6px">Saved items</div></div>
+        </div>
+      </div>
+      <img src="campaign.jpg" alt="Ometsey campaign: two models in navy peplum suits with print collars" style="flex: 1 1 420px; min-height: 340px; max-height: 380px; width: 100%; object-fit: cover; object-position: 50% 18%; display: block">
+    </div>
+  </section>
+
+  <!-- Body -->
+  <main style="max-width: 1280px; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+
+    <!-- Side menu -->
+    <aside style="flex: 1 1 220px; max-width: 260px; min-width: 200px">
+      <nav aria-label="Account" style="display: flex; flex-direction: column">
+        <a href="Main.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; font-weight: 600">Orders <span style="font-size: 12px; background: #1C1B19; color: #FBF9F4; padding: 1px 9px; border-radius: 999px">1</span></a>
+        <a href="Wishlist.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Wishlist</a>
+        <a href="Addresses.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Addresses</a>
+        <a href="AccountDetails.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Account details</a>
+        <a href="Measurements.dc.html" style="padding: 14px 0; border-bottom: 1px solid #E7E2D8; text-decoration: none; color: #5B574F">Measurements &amp; sizing</a>
+        <button style="margin-top: 24px; min-height: 44px; border: 1px solid #1C1B19; background: transparent; color: #1C1B19; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase">Sign out</button>
+      </nav>
+    </aside>
+
+    <!-- Content -->
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+
+      <section>
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px">
+          <h2 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 500; font-size: 36px">Your orders</h2>
+          <a href="#" style="font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase">View all</a>
+        </div>
+
+        <!-- Order card -->
+        <article style="background: #FFFFFF; border: 1px solid #E7E2D8">
+          <div style="display: flex; flex-wrap: wrap; gap: 24px 48px; padding: 20px 28px; background: #F4F0E8; border-bottom: 1px solid #E7E2D8; align-items: center">
+            <div><div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #6B665D">Order</div><div style="font-weight: 600">ORD-20261201-000004</div></div>
+            <div><div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #6B665D">Placed</div><div>1 December 2026</div></div>
+            <div><div style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #6B665D">Total</div><div>₵1,450.00</div></div>
+            <span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #1F5A3D; background: #E3EFE6; padding: 4px 12px; border-radius: 999px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Paid</span>
+          </div>
+
+          <!-- Progress -->
+          <div style="padding: 28px 28px 8px">
+            <ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+              <li style="display: flex; flex-direction: column; gap: 10px"><div style="height: 3px; background: #2B3A4A"></div><span style="font-size: 12px; font-weight: 600">Order placed</span></li>
+              <li style="display: flex; flex-direction: column; gap: 10px"><div style="height: 3px; background: #2B3A4A"></div><span style="font-size: 12px; font-weight: 600">Payment confirmed</span></li>
+              <li style="display: flex; flex-direction: column; gap: 10px"><div style="height: 3px; background: #E7E2D8"></div><span style="font-size: 12px; color: #6B665D">Shipped</span></li>
+              <li style="display: flex; flex-direction: column; gap: 10px"><div style="height: 3px; background: #E7E2D8"></div><span style="font-size: 12px; color: #6B665D">Delivered</span></li>
+            </ol>
+          </div>
+
+          <!-- Item -->
+          <div style="display: flex; gap: 24px; padding: 24px 28px; flex-wrap: wrap; align-items: center">
+            <img src="campaign.jpg" alt="Anna Trouser Set" style="width: 104px; height: 132px; object-fit: cover; object-position: 70% 40%; display: block">
+            <div style="flex: 1 1 220px">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 24px; line-height: 1.2">Anna Trouser Set</div>
+              <div style="color: #6B665D; margin-top: 6px">Size UK 12 · Qty 1</div>
+              <div style="margin-top: 6px; font-weight: 600">₵1,450.00</div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap">
+              <a href="OrderDetail.dc.html" style="min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; background: #1C1B19; color: #FBF9F4; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase">Track order</a>
+              <a href="OrderDetail.dc.html" style="min-height: 44px; padding: 0 22px; display: inline-flex; align-items: center; border: 1px solid #1C1B19; color: #1C1B19; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; box-sizing: border-box">View details</a>
+              <button style="min-height: 44px; padding: 0 22px; border: 1px solid #1C1B19; background: transparent; color: #1C1B19; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase">Buy again</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Info cards -->
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+        <div style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Account details</h3>
+          <div>Test</div>
+          <div style="color: #6B665D">admin+1@compyler.io</div>
+          <a href="AccountDetails.dc.html" style="margin-top: auto; font-size: 13px">Edit details</a>
+        </div>
+        <div style="border: 1px solid #E7E2D8; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Delivery address</h3>
+          <div style="color: #6B665D">No saved address yet. Add one for faster checkout.</div>
+          <a href="Addresses.dc.html" style="margin-top: auto; font-size: 13px">Add address</a>
+        </div>
+        <div style="border: 1px solid #E7E2D8; background: #F4F0E8; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 600">Need help?</h3>
+          <div style="color: #5B574F">Questions about sizing, delivery or returns — our team is here.</div>
+          <a href="#" style="margin-top: auto; font-size: 13px">Contact client care</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer style="border-top: 1px solid #E7E2D8">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 24px 32px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #6B665D">
+      <span>© 2026 Ometsey</span>
+      <span>Shipping · Returns · Size guide · Privacy</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

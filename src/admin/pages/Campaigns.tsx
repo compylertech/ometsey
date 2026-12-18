@@ -1,14 +1,17 @@
 // global imports
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 // local imports
-import type { AdminCollection, CollectionLaunch, LaunchMode, LaunchPhase, SaveLaunchRequest } from "../types";
+import type { AdminCollection, CollectionLaunch, LaunchMode, LaunchPhase, SaveLaunchRequest, Subscriber } from "../types";
+import { ADMIN } from "../model";
+import { formatMoney } from "../shared";
 import {
-    cancelLaunch, createLaunch, deleteLaunch, fetchCollections, fetchLaunches, launchNow, sendLaunchEmail, testLaunchEmail, updateLaunch,
+    cancelLaunch, createLaunch, deleteLaunch, fetchCollections, fetchLaunches, fetchSubscribers, launchNow, sendLaunchEmail, testLaunchEmail, updateLaunch,
     UnauthorizedError, withRetry,
 } from "../api";
 import { useAdminData } from "../data";
-import { Card, Drawer, Empty, Notice, PageHead, StatePill, btn, btnDanger, btnSolid, inputCls } from "../ui";
+import { Card, Drawer, Empty, Notice, PageHead, StatePill, Td, Th, btn, btnDanger, btnSolid, fmtDate, inputCls, linkBtn } from "../ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** An ISO instant as the local "2026-12-25T09:00" a date-time field works with. */
@@ -83,6 +86,94 @@ function emailLine(l: CollectionLaunch): string {
     }
 }
 
+/** One launch up close: the collection and its products, and the people who signed up through the campaign. */
+function CampaignDetail({ launch }: { launch: CollectionLaunch }) {
+    const { token, unauthorized, products } = useAdminData();
+    const [subs, setSubs] = useState<Subscriber[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let live = true;
+        fetchSubscribers(token).then((r) => live && setSubs(r.filter((s) => s.campaign === launch.slug))).catch((err) => {
+            if (err instanceof UnauthorizedError) return unauthorized();
+            if (live) setError(err instanceof Error ? err.message : "Couldn’t load the subscribers.");
+        });
+        return () => { live = false; };
+    }, [token, unauthorized, launch.slug]);
+
+    const inCollection = useMemo(() => products.filter((p) => p.status !== "ARCHIVED" && p.collections?.some((c) => c.id === launch.collectionId)), [products, launch.collectionId]);
+    const live = inCollection.filter((p) => p.visible !== false).length;
+    const ph = PHASE[launch.phase];
+    const wanting = (subs ?? []).filter((s) => s.subscribed).length;
+    const name = (s: Subscriber) => [s.firstName, s.lastName].filter(Boolean).join(" ");
+
+    return (
+        <div className="space-y-7 text-[13px]">
+            <div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <StatePill label={ph.label} color={ph.color} />
+                    <span className="text-black/55">{launch.mode === "EARLY_ACCESS" ? "Subscribers first, then everyone" : "Everyone at once"}</span>
+                </div>
+                <dl className="m-0 mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                    {launch.mode === "EARLY_ACCESS" && <div><dt className="text-[11px] text-black/50">Subscribers see it</dt><dd className="m-0">{when(launch.earlyAccessAt)}</dd></div>}
+                    <div><dt className="text-[11px] text-black/50">Everyone sees it</dt><dd className="m-0">{when(launch.publicAt)}</dd></div>
+                    <div className="sm:col-span-2"><dt className="text-[11px] text-black/50">Email</dt><dd className="m-0">{emailLine(launch)}</dd></div>
+                </dl>
+            </div>
+
+            <section>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="m-0 text-[14px] font-semibold">Collection: {launch.collectionName ?? "—"}</h3>
+                    <Link className={linkBtn} to={`${ADMIN}/products?view=collections&open=${launch.collectionId}`}>Open the collection</Link>
+                </div>
+                <p className="m-0 mb-3 text-black/55">{inCollection.length} {inCollection.length === 1 ? "product" : "products"} · {live} on sale{inCollection.length - live > 0 ? ` · ${inCollection.length - live} hidden` : ""}</p>
+                {inCollection.length ? (
+                    <div className="max-h-[340px] overflow-auto border border-[var(--a-border-soft)] bg-white">
+                        <table className="w-full border-collapse">
+                            <thead><tr><Th>Product</Th><Th>Price</Th><Th>Status</Th></tr></thead>
+                            <tbody>{inCollection.map((p) => (
+                                <tr key={p.id} className="border-t border-[var(--a-border-soft)]">
+                                    <Td><span className="flex items-center gap-3">{p.imageUrl ? <img src={p.imageUrl} alt="" loading="lazy" className="h-12 w-9 shrink-0 object-cover" /> : <span className="h-12 w-9 shrink-0 bg-[var(--a-subtle)]" />}<span>{p.name}<span className="block text-[12px] text-black/50">{p.code}</span></span></span></Td>
+                                    <Td>{p.minPrice != null ? formatMoney(p.minPrice, p.currency) : <span className="text-black/35">—</span>}</Td>
+                                    <Td><span className="flex flex-wrap items-center gap-2"><StatePill label={p.visible === false ? "Hidden" : "Live"} color={p.visible === false ? "var(--a-st-pay)" : "var(--a-st-done)"} />{p.id === launch.featuredProductId && <span className="text-[11.5px] text-black/55">In the email</span>}</span></Td>
+                                </tr>
+                            ))}</tbody>
+                        </table>
+                    </div>
+                ) : <Empty>No products in this collection.</Empty>}
+            </section>
+
+            <section>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="m-0 text-[14px] font-semibold">Subscribers</h3>
+                    <span className="text-black/50">Sign-up link: {launch.signupLink.replace(/^https?:\/\//, "")}</span>
+                </div>
+                {error ? <Notice tone="error">{error}</Notice> : !subs ? <Empty>Loading…</Empty> : (
+                    <>
+                        <p className="m-0 mb-3 text-black/55">{subs.length} signed up and confirmed · {wanting} can be emailed{subs.length - wanting > 0 ? ` · ${subs.length - wanting} unsubscribed` : ""}. People appear here once they confirm their email.</p>
+                        {subs.length ? (
+                            <div className="max-h-[340px] overflow-auto border border-[var(--a-border-soft)] bg-white">
+                                <table className="w-full border-collapse">
+                                    <thead><tr><Th>Name</Th><Th>Email</Th><Th>Phone</Th><Th>Signed up</Th><Th>Status</Th></tr></thead>
+                                    <tbody>{subs.map((s) => (
+                                        <tr key={s.email} className="border-t border-[var(--a-border-soft)]">
+                                            <Td>{name(s) || <span className="text-black/35">—</span>}</Td>
+                                            <Td className="font-medium">{s.email}</Td>
+                                            <Td>{s.phone || <span className="text-black/35">—</span>}</Td>
+                                            <Td className="text-black/55">{fmtDate(s.subscribedAt)}</Td>
+                                            <Td><StatePill label={s.subscribed ? "Subscribed" : "Unsubscribed"} color={s.subscribed ? "var(--a-st-done)" : "var(--a-st-ref)"} /></Td>
+                                        </tr>
+                                    ))}</tbody>
+                                </table>
+                            </div>
+                        ) : <Empty>Nobody has signed up through this campaign yet. Share its sign-up link.</Empty>}
+                    </>
+                )}
+            </section>
+        </div>
+    );
+}
+
 /**
  * Collection launches: set when a new collection's hidden products go live, whether people who signed up through the
  * campaign get a private first look, and the email that tells them. Everything happens by itself at the set times.
@@ -93,6 +184,7 @@ export function Campaigns() {
     const [collections, setCollections] = useState<AdminCollection[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+    const [viewing, setViewing] = useState<string | null>(null);
     const [form, setForm] = useState<Form>(blank);
     const [bodyTouched, setBodyTouched] = useState(false);
     const [busy, setBusy] = useState<string | null>(null);
@@ -208,7 +300,10 @@ export function Campaigns() {
                                         </div>
                                         <p className="m-0 mt-1 text-black/55">Collection: {l.collectionName ?? "—"} · {l.mode === "EARLY_ACCESS" ? "Subscribers first, then everyone" : "Everyone at once"}</p>
                                     </div>
-                                    {!cancelled && <button className={btn} onClick={() => open(l)}>Edit</button>}
+                                    <span className="flex gap-2">
+                                        <button className={btn} onClick={() => setViewing(l.id)}>View</button>
+                                        {!cancelled && <button className={btn} onClick={() => open(l)}>Edit</button>}
+                                    </span>
                                 </div>
 
                                 <dl className="m-0 mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -255,6 +350,10 @@ export function Campaigns() {
                     })}
                 </div>
             )}
+
+            <Drawer wide open={viewing !== null} onClose={() => setViewing(null)} title={launches?.find((l) => l.id === viewing)?.name ?? "Campaign"}>
+                {viewing && launches?.find((l) => l.id === viewing) && <CampaignDetail key={viewing} launch={launches.find((l) => l.id === viewing)!} />}
+            </Drawer>
 
             <Drawer open={!!editing} onClose={() => !busy && setEditing(null)} title={editing?.id ? "Edit launch" : "New launch"} wide>
                 <div className="space-y-5">

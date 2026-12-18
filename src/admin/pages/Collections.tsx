@@ -1,6 +1,7 @@
 // global imports
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 
 // local imports
 import {
@@ -8,6 +9,7 @@ import {
     reorderCollections, setProductCollections, UnauthorizedError, updateCollection,
 } from "../api";
 import { useAdminData } from "../data";
+import { formatMoney } from "../shared";
 import { Card, Drawer, Empty, Notice, StatePill, Td, Th, btn, btnDanger, btnSolid, inputBare, inputCls, linkBtn } from "../ui";
 import type { AdminCollection, AdminProductSummary, CollectionKind, CollectionProduct, CollectionRef } from "../types";
 
@@ -145,12 +147,12 @@ const Labelled = ({ label, hint, children, className = "" }: { label: string; hi
 );
 
 /** Make or change a collection. */
-function CollectionForm({ existing, onSaved, onDeleted, onCancel }: { existing: AdminCollection | null; onSaved: (c: AdminCollection) => void; onDeleted: () => void; onCancel: () => void }) {
+function CollectionForm({ existing, defaultKind = "COLLECTION", onSaved, onDeleted, onCancel }: { existing: AdminCollection | null; defaultKind?: CollectionKind; onSaved: (c: AdminCollection) => void; onDeleted: () => void; onCancel: () => void }) {
     const { token, unauthorized } = useAdminData();
     const [name, setName] = useState(existing?.name ?? "");
     const [slug, setSlug] = useState(existing?.slug ?? "");
     const [description, setDescription] = useState(existing?.description ?? "");
-    const [kind, setKind] = useState<CollectionKind>(existing?.kind ?? "COLLECTION");
+    const [kind, setKind] = useState<CollectionKind>(existing?.kind ?? defaultKind);
     const [showInMenu, setShowInMenu] = useState(existing?.showInMenu ?? true);
     const [showOnHome, setShowOnHome] = useState(existing?.showOnHome ?? true);
     const [active, setActive] = useState(existing?.active ?? true);
@@ -211,7 +213,7 @@ function CollectionForm({ existing, onSaved, onDeleted, onCancel }: { existing: 
             <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Switched on<span className="block text-[12px] text-black/55">Off takes it off the shop altogether. Its products stay in it.</span></span></label>
             {error && <Notice tone="error">{error}</Notice>}
             <div className="flex flex-wrap items-center gap-3">
-                <button className={btnSolid} disabled={!valid || busy}>{busy ? "Saving..." : existing ? "Save changes" : "Add collection"}</button>
+                <button className={btnSolid} disabled={!valid || busy}>{busy ? "Saving..." : existing ? "Save changes" : kind === "TYPE" ? "Add product type" : "Add collection"}</button>
                 <button type="button" className={btn} disabled={busy} onClick={onCancel}>Cancel</button>
                 {existing && !confirmDelete && <button type="button" className={`${linkBtn} ml-auto`} disabled={busy} onClick={() => setConfirmDelete(true)}>Delete…</button>}
             </div>
@@ -228,19 +230,55 @@ function CollectionForm({ existing, onSaved, onDeleted, onCancel }: { existing: 
     );
 }
 
-/** The products in one collection: take some out, or search the catalog and add more. */
-function CollectionProducts({ collection, onChanged }: { collection: AdminCollection; onChanged: () => void }) {
+const NOUN: Record<CollectionKind, { one: string; many: string; intro: string; empty: string }> = {
+    COLLECTION: {
+        one: "collection", many: "Collections",
+        intro: "A named release or edit, like Refined Basics II. They appear under Collections in the shop menu, in the order shown here.",
+        empty: "No collections yet. Add one to group a release together.",
+    },
+    TYPE: {
+        one: "product type", many: "Product types",
+        intro: "A kind of garment, like Dresses or Two Piece. Shoppers use them as filters on the shop pages, in the order shown here.",
+        empty: "No product types yet. Add one, like Dresses or Skirts.",
+    },
+};
+
+/** A small count box: a number over a label. */
+const Figure = ({ label, value, tone }: { label: string; value: number; tone?: "good" | "warn" }) => (
+    <div className="border border-[var(--a-border-soft)] bg-white px-4 py-3">
+        <p className="m-0 text-[11px] uppercase tracking-[0.08em] text-black/45">{label}</p>
+        <p className={`m-0 mt-1 text-[20px] font-semibold tabular-nums ${tone === "warn" && value > 0 ? "text-[#b45309]" : tone === "good" ? "text-[#15803d]" : ""}`}>{value}</p>
+    </div>
+);
+
+/** Up to three of a collection's pieces side by side, or its own picture; a plain block when it has neither. */
+function Cover({ collection, thumbs }: { collection: AdminCollection; thumbs: string[] }) {
+    if (collection.imageUrl) return <img src={collection.imageUrl} alt="" loading="lazy" className="h-32 w-full object-cover" />;
+    if (!thumbs.length) return <div className="flex h-32 items-center justify-center bg-[var(--a-subtle)] text-[12px] text-black/35">No products yet</div>;
+    return (
+        <div className="flex h-32 gap-px bg-[var(--a-border-soft)]">
+            {thumbs.map((src) => <img key={src} src={src} alt="" loading="lazy" className="h-full min-w-0 flex-1 object-cover" />)}
+        </div>
+    );
+}
+
+/** The products in one collection or type, up close: filter them, take some out, or search the catalog and add more. */
+function CollectionDetail({ collection, onBack, onEdit, onChanged }: { collection: AdminCollection; onBack: () => void; onEdit: () => void; onChanged: () => void }) {
     const { token, unauthorized, products, reloadProducts } = useAdminData();
+    const noun = NOUN[collection.kind];
+    const other = collection.kind === "COLLECTION" ? "TYPE" : "COLLECTION";
     const [members, setMembers] = useState<CollectionProduct[] | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [adding, setAdding] = useState(false);
     const [q, setQ] = useState("");
+    const [filter, setFilter] = useState<"all" | "live" | "hidden">("all");
+    const [addQ, setAddQ] = useState("");
     const [picked, setPicked] = useState<string[]>([]);
     const [busy, setBusy] = useState<string | null>(null);
 
     useEffect(() => {
         let live = true;
-        setMembers(null); setError(null); setAdding(false); setPicked([]); setQ("");
+        setMembers(null); setError(null); setAdding(false); setPicked([]); setQ(""); setAddQ(""); setFilter("all");
         fetchCollectionProducts(token, collection.id).then((m) => live && setMembers(m)).catch((err) => {
             if (err instanceof UnauthorizedError) return unauthorized();
             if (live) setError(err instanceof Error ? err.message : "Couldn’t load the products.");
@@ -262,20 +300,48 @@ function CollectionProducts({ collection, onChanged }: { collection: AdminCollec
         }
     }
 
+    const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
     const inside = useMemo(() => new Set((members ?? []).map((m) => m.id)), [members]);
+    const liveCount = (members ?? []).filter((m) => m.visible).length;
+    const shown = (members ?? []).filter((m) => (filter === "all" || (filter === "live") === m.visible)
+        && (!q.trim() || `${m.name} ${m.code}`.toLowerCase().includes(q.trim().toLowerCase())));
     const candidates = useMemo(() => products.filter((p: AdminProductSummary) => p.status !== "ARCHIVED" && !inside.has(p.id)
-        && (!q.trim() || `${p.name} ${p.code}`.toLowerCase().includes(q.trim().toLowerCase()))), [products, inside, q]);
+        && (!addQ.trim() || `${p.name} ${p.code}`.toLowerCase().includes(addQ.trim().toLowerCase()))), [products, inside, addQ]);
 
     return (
-        <div className="space-y-4 text-[13px]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="m-0 text-black/60">{members ? `${members.length} ${members.length === 1 ? "product" : "products"}` : "Loading…"}{collection.active ? "" : " · switched off"}</p>
-                <button className={btn} onClick={() => { setAdding((a) => !a); setPicked([]); }}>{adding ? "Close" : "Add products"}</button>
+        <div className="space-y-6 text-[13px]">
+            <button className={`${linkBtn} !no-underline`} onClick={onBack}>← All {noun.many.toLowerCase()}</button>
+
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h2 className="m-0 text-[20px] font-semibold tracking-tight">{collection.name}</h2>
+                        <StatePill label={collection.active ? "On the shop" : "Switched off"} color={collection.active ? "var(--a-st-done)" : "var(--a-st-ref)"} />
+                        <StatePill label={collection.showInMenu ? "In the menu" : "Not in the menu"} color={collection.showInMenu ? "var(--a-st-done)" : "var(--a-st-pay)"} />
+                    </div>
+                    <p className="m-0 mt-1.5 text-black/50">
+                        <a className="underline" href={`/collections/${collection.slug}`} target="_blank" rel="noreferrer">/collections/{collection.slug}</a>
+                        {collection.kind === "COLLECTION" && ` · ${collection.showOnHome ? "on the home page" : "not on the home page"}`}
+                    </p>
+                    {collection.description && <p className="m-0 mt-3 max-w-2xl text-black/70">{collection.description}</p>}
+                </div>
+                <div className="flex gap-2">
+                    <button className={btn} onClick={onEdit}>Edit</button>
+                    <button className={btnSolid} onClick={() => { setAdding((a) => !a); setPicked([]); }}>{adding ? "Close" : "Add products"}</button>
+                </div>
             </div>
+
+            <div className="grid grid-cols-3 gap-3 sm:max-w-md">
+                <Figure label="Products" value={members?.length ?? collection.totalCount} />
+                <Figure label="On sale" value={members ? liveCount : collection.liveCount} tone="good" />
+                <Figure label="Hidden" value={members ? members.length - liveCount : collection.totalCount - collection.liveCount} tone="warn" />
+            </div>
+
             {error && <Notice tone="error">{error}</Notice>}
+
             {adding && (
-                <div className="space-y-3 border border-[var(--a-border)] p-4">
-                    <input className={`${inputBare} w-full`} placeholder="Search products to add" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+                <div className="space-y-3 border border-[var(--a-border)] bg-white p-4">
+                    <input className={`${inputBare} w-full`} placeholder="Search products to add" value={addQ} autoFocus onChange={(e) => setAddQ(e.target.value)} />
                     <div className="max-h-[260px] overflow-y-auto">
                         {candidates.length ? candidates.slice(0, 80).map((p) => (
                             <label key={p.id} className="flex items-center gap-3 border-t border-[var(--a-border-soft)] py-1.5 first:border-t-0">
@@ -283,57 +349,88 @@ function CollectionProducts({ collection, onChanged }: { collection: AdminCollec
                                 {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-9 w-7 shrink-0 object-cover" /> : <span className="h-9 w-7 shrink-0 bg-[var(--a-subtle)]" />}
                                 <span>{p.name}<span className="ml-2 text-[12px] text-black/45">{p.code}</span></span>
                             </label>
-                        )) : <p className="m-0 py-3 text-black/45">{q ? "No other products match." : "Every product is already in this collection."}</p>}
+                        )) : <p className="m-0 py-3 text-black/45">{addQ ? "No other products match." : `Every product is already in this ${noun.one}.`}</p>}
                     </div>
                     <button className={btnSolid} disabled={!picked.length || busy !== null} onClick={() => void run("add", async () => { const next = await addCollectionProducts(token, collection.id, picked); setPicked([]); setAdding(false); return next; })}>
                         {busy === "add" ? "Adding..." : picked.length ? `Add ${picked.length} ${picked.length === 1 ? "product" : "products"}` : "Choose products"}
                     </button>
                 </div>
             )}
-            {members && (members.length ? (
-                <div className="overflow-x-auto border border-[var(--a-border-soft)]">
-                    <table className="w-full border-collapse">
-                        <thead><tr><Th>Product</Th><Th>Status</Th><Th /></tr></thead>
-                        <tbody>{members.map((m) => (
-                            <tr key={m.id} className="border-t border-[var(--a-border-soft)]">
-                                <Td><span className="flex items-center gap-3">{m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" className="h-12 w-9 shrink-0 object-cover" /> : <span className="h-12 w-9 shrink-0 bg-[var(--a-subtle)]" />}<span>{m.name}<span className="block text-[12px] text-black/50">{m.code}</span></span></span></Td>
-                                <Td><StatePill label={m.visible ? "Live" : "Hidden"} color={m.visible ? "var(--a-st-done)" : "var(--a-st-pay)"} /></Td>
-                                <Td right><button className={linkBtn} disabled={busy !== null} onClick={() => void run(m.id, () => removeCollectionProduct(token, collection.id, m.id))}>{busy === m.id ? "…" : "Remove"}</button></Td>
-                            </tr>
-                        ))}</tbody>
-                    </table>
+
+            <section>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <div role="group" aria-label="Show" className="flex gap-2">
+                        {([["all", "All", members?.length ?? 0], ["live", "On sale", liveCount], ["hidden", "Hidden", (members?.length ?? 0) - liveCount]] as const).map(([id, label, n]) => (
+                            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)} className={filter === id ? "a-btn-solid" : "a-btn"}>{label} <span className="tabular-nums opacity-60">{n}</span></button>
+                        ))}
+                    </div>
+                    <input className={`${inputBare} w-[220px]`} placeholder="Search these products" value={q} onChange={(e) => setQ(e.target.value)} />
                 </div>
-            ) : <Empty>No products in this collection yet.</Empty>)}
+                {!members ? <Empty>Loading…</Empty> : shown.length ? (
+                    <div className="overflow-x-auto border border-[var(--a-border-soft)] bg-white">
+                        <table className="w-full min-w-[640px] border-collapse">
+                            <thead><tr><Th>Product</Th><Th>{other === "TYPE" ? "Type" : "Collections"}</Th><Th>Price</Th><Th>Status</Th><Th /></tr></thead>
+                            <tbody>{shown.map((m) => {
+                                const full = byId.get(m.id);
+                                const refs = (full?.collections ?? []).filter((c) => c.kind === other);
+                                return (
+                                    <tr key={m.id} className="border-t border-[var(--a-border-soft)]">
+                                        <Td><span className="flex items-center gap-3">{m.imageUrl ? <img src={m.imageUrl} alt="" loading="lazy" className="h-14 w-10 shrink-0 object-cover" /> : <span className="h-14 w-10 shrink-0 bg-[var(--a-subtle)]" />}<span>{m.name}<span className="block text-[12px] text-black/50">{m.code}</span></span></span></Td>
+                                        <Td className="max-w-[220px]">{full ? <CollectionChips of={refs} max={3} /> : <span className="text-black/35">—</span>}</Td>
+                                        <Td>{full?.minPrice != null ? formatMoney(full.minPrice, full.currency) : <span className="text-black/35">—</span>}</Td>
+                                        <Td><StatePill label={m.visible ? "Live" : "Hidden"} color={m.visible ? "var(--a-st-done)" : "var(--a-st-pay)"} /></Td>
+                                        <Td right><button className={linkBtn} disabled={busy !== null} onClick={() => void run(m.id, () => removeCollectionProduct(token, collection.id, m.id))}>{busy === m.id ? "…" : "Remove"}</button></Td>
+                                    </tr>
+                                );
+                            })}</tbody>
+                        </table>
+                    </div>
+                ) : <Empty>{members.length ? "No products match." : `No products in this ${noun.one} yet.`}</Empty>}
+            </section>
         </div>
     );
 }
 
 /**
- * The catalog seen by collection: every collection and product type with how many products are in it, which of them
- * the menu shows, and which products are in each. What is set here is what the shop's menu and collection pages show.
+ * Collections, or product types, as a gallery of cards: each says how many products it holds and how many are on sale.
+ * Choosing one opens it, with only its products in front of you. What is set here is what the shop menu and filters show.
  */
-export function CollectionsView() {
-    const { token, unauthorized } = useAdminData();
+export function CollectionsView({ kind }: { kind: CollectionKind }) {
+    const { token, unauthorized, products } = useAdminData();
     const { collections, error, reload, set } = useCollectionList();
-    const [selected, setSelected] = useState<string | null>(null);
+    const [params, setParams] = useSearchParams();
     const [form, setForm] = useState<{ existing: AdminCollection | null } | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [moveError, setMoveError] = useState<string | null>(null);
+    const noun = NOUN[kind];
 
-    const current = collections?.find((c) => c.id === selected) ?? null;
-    useEffect(() => { if (collections && !selected && collections.length) setSelected(collections.find((c) => c.kind === "COLLECTION")?.id ?? collections[0].id); }, [collections, selected]);
+    const openId = params.get("open");
+    const open = (id: string | null) => setParams((p) => { const next = new URLSearchParams(p); if (id) next.set("open", id); else next.delete("open"); return next; }, { replace: false });
+
+    const rows = (collections ?? []).filter((c) => c.kind === kind);
+    const current = openId ? rows.find((c) => c.id === openId) ?? null : null;
+    const thumbs = useMemo(() => {
+        const map = new Map<string, string[]>();
+        for (const p of products) {
+            if (!p.imageUrl) continue;
+            for (const c of p.collections ?? []) {
+                const list = map.get(c.id) ?? [];
+                if (list.length < 3) { list.push(p.imageUrl); map.set(c.id, list); }
+            }
+        }
+        return map;
+    }, [products]);
 
     async function move(c: AdminCollection, by: -1 | 1) {
         if (!collections || busy) return;
-        const same = collections.filter((x) => x.kind === c.kind);
-        const at = same.findIndex((x) => x.id === c.id);
+        const at = rows.findIndex((x) => x.id === c.id);
         const to = at + by;
-        if (to < 0 || to >= same.length) return;
-        const swapped = [...same];
+        if (to < 0 || to >= rows.length) return;
+        const swapped = [...rows];
         [swapped[at], swapped[to]] = [swapped[to], swapped[at]];
         // The collections are listed first, then the product types, so each group keeps to its own run of positions.
-        const ids = [...collections.filter((x) => x.kind === "COLLECTION" && c.kind !== "COLLECTION"), ...(c.kind === "COLLECTION" ? swapped : []), ...collections.filter((x) => x.kind === "TYPE" && c.kind !== "TYPE"), ...(c.kind === "TYPE" ? swapped : [])].map((x) => x.id);
+        const ids = [...collections.filter((x) => x.kind === "COLLECTION" && kind !== "COLLECTION"), ...(kind === "COLLECTION" ? swapped : []), ...collections.filter((x) => x.kind === "TYPE" && kind !== "TYPE"), ...(kind === "TYPE" ? swapped : [])].map((x) => x.id);
         setBusy(true); setMoveError(null);
         try {
             set(await reorderCollections(token, ids));
@@ -350,53 +447,51 @@ export function CollectionsView() {
 
     return (
         <div className="space-y-5">
-            <Notice>Collections and product types are how shoppers browse the shop. A collection shows on the shop once it has a product on sale in it. The order here is the order in the menu.</Notice>
             {notice && <Notice>{notice}</Notice>}
-            {moveError && <Notice tone="error">{moveError}</Notice>}
-            <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-                <Card title="Collections" action={<button className={btnSolid} onClick={() => setForm({ existing: null })}>Add collection</button>} flush>
-                    {(["COLLECTION", "TYPE"] as const).map((kind) => {
-                        const rows = collections.filter((c) => c.kind === kind);
-                        return (
-                            <div key={kind}>
-                                <p className="m-0 border-b border-t border-[var(--a-border-soft)] bg-[var(--a-subtle)] px-4 py-2 text-[11px] uppercase tracking-[0.08em] text-black/50 first:border-t-0">{KIND_LABEL[kind]}</p>
-                                {rows.length ? rows.map((c, i) => (
-                                    <div key={c.id} className={`flex items-center gap-2 border-b border-[var(--a-border-soft)] px-4 py-2.5 ${c.id === selected ? "bg-[var(--a-subtle)]" : ""}`}>
-                                        <button className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left text-[13px]" onClick={() => setSelected(c.id)}>
-                                            <span className={`block truncate ${c.active ? "" : "opacity-50"}`}>{c.name}</span>
-                                            <span className="block text-[11px] text-black/45">
-                                                {c.liveCount} on sale{c.totalCount > c.liveCount ? ` · ${c.totalCount} in all` : ""}
-                                                {!c.showInMenu && " · not in menu"}{!c.active && " · off"}
-                                            </span>
+            {current ? (
+                <CollectionDetail key={current.id} collection={current} onBack={() => open(null)} onEdit={() => setForm({ existing: current })} onChanged={() => void reload()} />
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <p className="m-0 max-w-2xl text-[13px] text-black/60">{noun.intro}</p>
+                        <button className={btnSolid} onClick={() => setForm({ existing: null })}>Add {noun.one}</button>
+                    </div>
+                    {moveError && <Notice tone="error">{moveError}</Notice>}
+                    {rows.length ? (
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                            {rows.map((c, i) => {
+                                const hidden = c.totalCount - c.liveCount;
+                                return (
+                                    <div key={c.id} className={`group overflow-hidden border border-[var(--a-border)] bg-white ${c.active ? "" : "opacity-70"}`}>
+                                        <button type="button" onClick={() => open(c.id)} className="block w-full cursor-pointer border-0 bg-transparent p-0 text-left" aria-label={`Open ${c.name}`}>
+                                            <Cover collection={c} thumbs={thumbs.get(c.id) ?? []} />
+                                            <div className="px-4 pt-3">
+                                                <p className="m-0 truncate text-[14px] font-semibold">{c.name}</p>
+                                                <p className="m-0 mt-1 text-[12px] text-black/55">
+                                                    {c.totalCount} {c.totalCount === 1 ? "product" : "products"} · <span className="text-[#15803d]">{c.liveCount} on sale</span>{hidden > 0 && <> · <span className="text-[#b45309]">{hidden} hidden</span></>}
+                                                </p>
+                                                <p className="m-0 mt-1 text-[11px] text-black/40">{!c.active ? "Switched off · " : ""}{c.showInMenu ? `Menu position ${i + 1}` : "Not in the menu"}</p>
+                                            </div>
                                         </button>
-                                        <button className={btn} aria-label={`Move ${c.name} up`} disabled={i === 0 || busy} onClick={() => void move(c, -1)}>↑</button>
-                                        <button className={btn} aria-label={`Move ${c.name} down`} disabled={i === rows.length - 1 || busy} onClick={() => void move(c, 1)}>↓</button>
+                                        <div className="flex items-center justify-between px-4 pb-3 pt-2">
+                                            <button className={linkBtn} onClick={() => open(c.id)}>View products</button>
+                                            <span className="flex gap-1.5">
+                                                <button className={btn} aria-label={`Move ${c.name} earlier`} disabled={i === 0 || busy} onClick={() => void move(c, -1)}>←</button>
+                                                <button className={btn} aria-label={`Move ${c.name} later`} disabled={i === rows.length - 1 || busy} onClick={() => void move(c, 1)}>→</button>
+                                            </span>
+                                        </div>
                                     </div>
-                                )) : <p className="m-0 px-4 py-3 text-[12px] text-black/45">None yet.</p>}
-                            </div>
-                        );
-                    })}
-                </Card>
-
-                {current ? (
-                    <Card title={current.name} action={<button className={btn} onClick={() => setForm({ existing: current })}>Edit</button>}>
-                        <div className="space-y-4 p-5">
-                            <p className="m-0 text-[12px] text-black/50">
-                                {KIND_LABEL[current.kind].replace(/s$/, "")} · /collections/{current.slug}
-                                {" · "}{current.showInMenu ? "shown in the menu" : "not in the menu"}
-                                {current.kind === "COLLECTION" && ` · ${current.showOnHome ? "on the home page" : "not on the home page"}`}
-                            </p>
-                            {current.description && <p className="m-0 text-[13px] text-black/70">{current.description}</p>}
-                            <CollectionProducts collection={current} onChanged={() => void reload()} />
+                                );
+                            })}
                         </div>
-                    </Card>
-                ) : <Empty>{collections.length ? "Choose a collection to see its products." : "No collections yet. Add one to start."}</Empty>}
-            </div>
+                    ) : <Card><Empty>{noun.empty}</Empty></Card>}
+                </>
+            )}
 
-            <Drawer open={form !== null} onClose={() => setForm(null)} title={form?.existing ? `Edit ${form.existing.name}` : "Add collection"}>
-                {form && <CollectionForm key={form.existing?.id ?? "new"} existing={form.existing}
-                    onSaved={(c) => { setForm(null); setSelected(c.id); setNotice(`${c.name} saved.`); void reload(); }}
-                    onDeleted={() => { setForm(null); setSelected(null); setNotice("Collection deleted."); void reload(); }}
+            <Drawer open={form !== null} onClose={() => setForm(null)} title={form?.existing ? `Edit ${form.existing.name}` : `Add ${noun.one}`}>
+                {form && <CollectionForm key={form.existing?.id ?? "new"} existing={form.existing} defaultKind={kind}
+                    onSaved={(c) => { setForm(null); setNotice(`${c.name} saved.`); open(c.kind === kind ? c.id : null); void reload(); }}
+                    onDeleted={() => { setForm(null); open(null); setNotice(`${noun.one[0].toUpperCase()}${noun.one.slice(1)} deleted.`); void reload(); }}
                     onCancel={() => setForm(null)} />}
             </Drawer>
         </div>
@@ -449,7 +544,7 @@ export function ProductCollections({ product }: { product: AdminProductSummary }
     return (
         <div className="space-y-3 text-[13px]">
             {loadError ? <Notice tone="error">{loadError}</Notice> : !collections ? <p className="m-0 text-black/45">Loading…</p>
-                : collections.length ? <CollectionPicker collections={collections} chosen={chosen} onChange={setChosen} disabled={busy} /> : <p className="m-0 text-black/50">No collections yet. Add one under Products, By collection.</p>}
+                : collections.length ? <CollectionPicker collections={collections} chosen={chosen} onChange={setChosen} disabled={busy} /> : <p className="m-0 text-black/50">No collections yet. Add one under Products, Collections.</p>}
             {error && <Notice tone="error">{error}</Notice>}
             <div className="flex gap-3">
                 <button className={btnSolid} disabled={busy || !collections} onClick={() => void save()}>{busy ? "Saving..." : "Save collections"}</button>

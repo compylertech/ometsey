@@ -1,5 +1,6 @@
 // global imports
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 // local imports
 import { formatMoney } from "../shared";
@@ -80,7 +81,9 @@ export function Products() {
     const [showHidden, setShowHidden] = useState(false);
     const [panel, setPanel] = useState<Panel>(null);
     // The same catalog two ways: every product in a list, or the shop's collections with the products in each.
-    const [view, setView] = useState<"products" | "collections">("products");
+    const [params, setParams] = useSearchParams();
+    const view: "products" | "collections" | "types" = params.get("view") === "collections" ? "collections" : params.get("view") === "types" ? "types" : "products";
+    const setView = (next: "products" | "collections" | "types") => setParams(next === "products" ? {} : { view: next });
     const [collection, setCollection] = useState("");
     const [busyId, setBusyId] = useState<string | null>(null);
     const [rowError, setRowError] = useState<string | null>(null);
@@ -129,9 +132,9 @@ export function Products() {
                 <button className={btnSolid} onClick={() => setPanel({ kind: "add" })}>Add product</button>
             </PageHead>
             <DataNotices of={["products"]} />
-            <div className="mb-6"><Tabs value={view} onChange={setView} items={[{ id: "products", label: "All products" }, { id: "collections", label: "By collection" }]} /></div>
+            <div className="mb-6"><Tabs value={view} onChange={setView} items={[{ id: "products", label: "All products" }, { id: "collections", label: "Collections" }, { id: "types", label: "Product types" }]} /></div>
 
-            {view === "collections" ? <CollectionsView /> : <>
+            {view !== "products" ? <CollectionsView key={view} kind={view === "types" ? "TYPE" : "COLLECTION"} /> : <>
             <div className="mb-5 flex flex-wrap items-end gap-3">
                 <FilterField label="Search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or code" className={`${inputBare} w-[200px]`} /></FilterField>
                 <FilterField label="From price">

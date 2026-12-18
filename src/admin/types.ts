@@ -729,6 +729,8 @@ export interface CollectionLaunch {
     emailHeading: string | null;
     emailBody: string | null;
     emailButton: string | null;
+    /** A product from the collection shown in the email. */
+    featuredProductId: string | null;
     emailTemplateKey: string | null;
     emailState: LaunchEmailState;
     emailError: string | null;
@@ -748,4 +750,5 @@ export interface SaveLaunchRequest {
     emailHeading: string;
     emailBody: string;
     emailButton: string;
+    featuredProductId: string | null;
 }

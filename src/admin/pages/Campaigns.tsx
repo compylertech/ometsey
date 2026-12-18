@@ -26,7 +26,7 @@ const PHASE: Record<LaunchPhase, { label: string; color: string }> = {
 
 interface Form {
     name: string; slug: string; collectionId: string; mode: LaunchMode; earlyAccessAt: string; publicAt: string;
-    sendEmail: boolean; emailSubject: string; emailHeading: string; emailBody: string; emailButton: string;
+    sendEmail: boolean; emailSubject: string; emailHeading: string; emailBody: string; emailButton: string; featuredProductId: string;
 }
 
 const defaultBody = (mode: LaunchMode) => mode === "EARLY_ACCESS"
@@ -35,18 +35,19 @@ const defaultBody = (mode: LaunchMode) => mode === "EARLY_ACCESS"
 
 const blank = (): Form => ({
     name: "", slug: "", collectionId: "", mode: "EARLY_ACCESS", earlyAccessAt: inDays(1), publicAt: inDays(4),
-    sendEmail: true, emailSubject: "", emailHeading: "", emailBody: defaultBody("EARLY_ACCESS"), emailButton: "Shop the collection",
+    sendEmail: true, emailSubject: "", emailHeading: "", emailBody: defaultBody("EARLY_ACCESS"), emailButton: "Shop the collection", featuredProductId: "",
 });
 
 const fromLaunch = (l: CollectionLaunch): Form => ({
     name: l.name, slug: l.slug, collectionId: l.collectionId, mode: l.mode, earlyAccessAt: toLocal(l.earlyAccessAt), publicAt: toLocal(l.publicAt),
-    sendEmail: l.sendEmail, emailSubject: l.emailSubject ?? "", emailHeading: l.emailHeading ?? "", emailBody: l.emailBody ?? "", emailButton: l.emailButton ?? "",
+    sendEmail: l.sendEmail, emailSubject: l.emailSubject ?? "", emailHeading: l.emailHeading ?? "", emailBody: l.emailBody ?? "", emailButton: l.emailButton ?? "", featuredProductId: l.featuredProductId ?? "",
 });
 
 const toRequest = (f: Form, creating: boolean): SaveLaunchRequest => ({
     name: f.name.trim(), ...(creating && f.slug.trim() ? { slug: f.slug.trim() } : {}), collectionId: f.collectionId, mode: f.mode,
     earlyAccessAt: f.mode === "EARLY_ACCESS" ? toIso(f.earlyAccessAt) : null, publicAt: toIso(f.publicAt) ?? "",
     sendEmail: f.sendEmail, emailSubject: f.emailSubject.trim(), emailHeading: f.emailHeading.trim(), emailBody: f.emailBody.trim(), emailButton: f.emailButton.trim(),
+    featuredProductId: f.featuredProductId || null,
 });
 
 function problem(f: Form, launched: boolean): string | null {
@@ -87,7 +88,7 @@ function emailLine(l: CollectionLaunch): string {
  * campaign get a private first look, and the email that tells them. Everything happens by itself at the set times.
  */
 export function Campaigns() {
-    const { token, unauthorized, reloadProducts } = useAdminData();
+    const { token, unauthorized, reloadProducts, products } = useAdminData();
     const [launches, setLaunches] = useState<CollectionLaunch[] | null>(null);
     const [collections, setCollections] = useState<AdminCollection[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -129,6 +130,8 @@ export function Campaigns() {
     const launched = !!current?.launchedAt;
     const taken = useMemo(() => new Set((launches ?? []).filter((l) => l.phase !== "CANCELLED" && l.id !== editing?.id).map((l) => l.collectionId)), [launches, editing]);
     const picked = collections.find((c) => c.id === form.collectionId);
+    // The products in the chosen collection that the email can show (archived ones are left out).
+    const featurable = useMemo(() => products.filter((p) => p.status !== "ARCHIVED" && p.imageUrl && p.collections?.some((c) => c.id === form.collectionId)), [products, form.collectionId]);
     const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
     function open(l: CollectionLaunch | null) {
@@ -221,6 +224,7 @@ export function Campaigns() {
                                     <button className={btn} onClick={() => void copy(l.signupLink, "Sign-up link")}>Copy sign-up link</button>
                                     {l.mode === "EARLY_ACCESS" && <button className={btn} onClick={() => void copy(l.accessLink, "Private link")}>Copy private link</button>}
                                     {!cancelled && !l.launchedAt && <button className={btn} disabled={!!busy} onClick={() => setConfirm({ id: l.id, action: "launch" })}>Launch now</button>}
+                                    {!cancelled && l.launchedAt && l.hiddenProducts > 0 && <button className={btn} disabled={!!busy} onClick={() => setConfirm({ id: l.id, action: "launch" })}>Make the other {l.hiddenProducts} live</button>}
                                     {!cancelled && l.launchedAt && l.sendEmail && <button className={btn} disabled={!!busy} onClick={() => setConfirm({ id: l.id, action: "send" })}>{l.emailState === "SENT" ? "Send again" : "Send email now"}</button>}
                                     {!cancelled && <button className={btnDanger} disabled={!!busy} onClick={() => setConfirm({ id: l.id, action: "cancel" })}>{l.phase === "LIVE" ? "Cancel launch" : "Cancel"}</button>}
                                     {cancelled && <button className={btnDanger} disabled={!!busy} onClick={() => setConfirm({ id: l.id, action: "delete" })}>Delete</button>}
@@ -229,7 +233,9 @@ export function Campaigns() {
                                 {asking && (
                                     <div className="mt-3 border border-[var(--a-border)] bg-[var(--a-subtle)] p-4">
                                         <p className="m-0 mb-3">
-                                            {asking === "launch" && `Make ${l.hiddenProducts} hidden ${l.hiddenProducts === 1 ? "product" : "products"} live now${l.mode === "EARLY_ACCESS" ? " for subscribers" : " for everyone"}? The email goes out straight after.`}
+                                            {asking === "launch" && (l.launchedAt
+                                                ? `${l.hiddenProducts} ${l.hiddenProducts === 1 ? "product is" : "products are"} still hidden. Try to make ${l.hiddenProducts === 1 ? "it" : "them"} live now?`
+                                                : `Make ${l.hiddenProducts} hidden ${l.hiddenProducts === 1 ? "product" : "products"} live now${l.mode === "EARLY_ACCESS" ? " for subscribers" : " for everyone"}? The email goes out straight after.`)}
                                             {asking === "send" && (l.emailState === "SENT" ? `This email already went to ${l.emailProgress?.total ?? "your"} subscribers. Send it to ${l.subscribers} people again?` : `Send the email to ${l.subscribers} ${l.subscribers === 1 ? "person" : "people"} now?`)}
                                             {asking === "cancel" && (l.launchedAt ? "Cancel the launch? The products stay live, and the collection opens to everyone straight away." : "Cancel the launch? Nothing will go live and no email will be sent.")}
                                             {asking === "delete" && "Delete this launch for good?"}
@@ -238,7 +244,7 @@ export function Campaigns() {
                                             <button className={asking === "cancel" || asking === "delete" ? btnDanger : btnSolid} disabled={!!busy}
                                                 onClick={() => void run<unknown>(`${asking}-${l.id}`, () => asking === "launch" ? launchNow(token, l.id) : asking === "send" ? sendLaunchEmail(token, l.id) : asking === "cancel" ? cancelLaunch(token, l.id) : deleteLaunch(token, l.id),
                                                     () => { if (asking === "launch") { void reloadProducts(); return "The products are live."; } return asking === "send" ? "The email is on its way." : asking === "cancel" ? "Launch cancelled." : "Launch deleted."; })}>
-                                                {busy ? "Working…" : asking === "launch" ? "Launch now" : asking === "send" ? "Send" : asking === "cancel" ? "Cancel the launch" : "Delete"}
+                                                {busy ? "Working…" : asking === "launch" ? (l.launchedAt ? "Make them live" : "Launch now") : asking === "send" ? "Send" : asking === "cancel" ? "Cancel the launch" : "Delete"}
                                             </button>
                                             <button className={btn} disabled={!!busy} onClick={() => setConfirm(null)}>Keep it</button>
                                         </div>
@@ -257,7 +263,7 @@ export function Campaigns() {
                     </Field>
 
                     <Field label="Collection" hint={picked ? "Its hidden products go live at launch." : "The collection whose products are currently hidden."}>
-                        <select className={inputCls} value={form.collectionId} disabled={launched} onChange={(e) => set("collectionId", e.target.value)}>
+                        <select className={inputCls} value={form.collectionId} disabled={launched} onChange={(e) => setForm((x) => ({ ...x, collectionId: e.target.value, featuredProductId: "" }))}>
                             <option value="">Choose a collection</option>
                             {collections.map((c) => <option key={c.id} value={c.id} disabled={taken.has(c.id)}>{c.name}{taken.has(c.id) ? " (already has a launch)" : ""}</option>)}
                         </select>
@@ -301,6 +307,12 @@ export function Campaigns() {
                                 <Field label="Heading"><input className={inputCls} value={form.emailHeading} maxLength={200} placeholder={picked?.name ?? "Sculpted Elegance"} onChange={(e) => set("emailHeading", e.target.value)} /></Field>
                                 <Field label="Message" hint="Use {{firstName}} for their first name. Blank lines make new paragraphs.">
                                     <textarea className={`${inputCls} min-h-32`} value={form.emailBody} maxLength={4000} onChange={(e) => { setBodyTouched(true); set("emailBody", e.target.value); }} />
+                                </Field>
+                                <Field label="Product to show in the email (optional)" hint={form.collectionId ? "Its picture, name and price appear above the button, and link to it." : "Choose the collection first."}>
+                                    <select className={inputCls} value={form.featuredProductId} disabled={!form.collectionId} onChange={(e) => set("featuredProductId", e.target.value)}>
+                                        <option value="">No product</option>
+                                        {featurable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                    </select>
                                 </Field>
                                 <Field label="Button text" hint={form.mode === "EARLY_ACCESS" ? "The button opens the collection through the private link." : "The button opens the collection."}>
                                     <input className={inputCls} value={form.emailButton} maxLength={60} placeholder="Shop the collection" onChange={(e) => set("emailButton", e.target.value)} />

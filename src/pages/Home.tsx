@@ -99,7 +99,9 @@ export function Home() {
             <Hero />
 
             <ProductRow title="Sculpted Elegance 2026 Holiday" to="/collections/sculpted-elegance-2026-holiday" products={refined} />
-            <ProductRow eyebrow="Just landed" title="New In" to="/collections/new-in" products={newIn} />
+            {/*<!-- Change later on --> (hack because need to change the new collection "sculpted-elegance-2026-holiday"
+                 to new-in tags and remove the current new-in tags from the products"*/}
+            <ProductRow eyebrow="Just landed" title="New In" to="/collections/sculpted-elegance-2026-holiday" products={newIn} /> 
             <Tiles title="Collections" items={tiles} columns="grid-cols-2 lg:grid-cols-4" />
             <Tiles title="Best Sellers" items={BEST_SELLERS} columns="md:grid-cols-3" />
 

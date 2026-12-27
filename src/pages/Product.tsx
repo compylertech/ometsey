@@ -9,6 +9,7 @@ import { Gallery } from "@/components/Gallery"
 import { SITE_URL, useSeo } from "@/lib/seo"
 import { useDiscounts, useProducts, useShopStatus } from "@/store/shop"
 import { useMoney } from "@/store/market"
+import { FreeText } from "@/components/FreeText"
 import { ProductCard } from "@/components/ProductCard"
 import { SizeGuideDialog } from "@/pages/SizeGuidePage"
 import { useCart } from "@/store/cart"
@@ -65,6 +66,10 @@ export function Product() {
     const low = (detail?.variants ?? []).filter((v) => v.optionValues?.size && v.available && v.stockLeft).sort((a, b) => Number(a.optionValues!.size) - Number(b.optionValues!.size));
     const lowNote = (size ? low.filter((v) => v.optionValues!.size === size) : low).map((v) => (size ? `Only ${v.stockLeft} left` : `Only ${v.stockLeft} left in size ${v.optionValues!.size}`)).join(" · ");
     const description = detail?.description || detail?.shortDescription || product.description;
+    // The label and value rows the shop writes for a product (fabric, fit, care), shown only when there are some.
+    const details = (detail?.attributes?.details ?? []).filter((r) => r.label?.trim() && r.value?.trim());
+    // And free text about the piece, written as paragraphs and bullets.
+    const detailsText = (detail?.attributes?.detailsText ?? "").trim();
     const related = products.filter((p) => p.category === product.category && p.handle !== product.handle).slice(0, 4);
 
     return (
@@ -96,6 +101,22 @@ export function Product() {
                         {handles.includes(product.handle) ? "Saved to wishlist" : "Add to wishlist"}
                     </button>
                     <p className="mt-4 text-xs text-black/60">Worldwide shipping.</p>
+                    {(detailsText || details.length > 0) && (
+                        <section aria-labelledby="product-details" className="mt-8 border-t border-black/15 pt-6">
+                            <h2 id="product-details" className="label m-0 mb-3 text-sm">Product details</h2>
+                            {detailsText && <FreeText text={detailsText} className="text-sm leading-6 text-black/75" />}
+                            {details.length > 0 && (
+                                <dl className={`m-0 text-sm ${detailsText ? "mt-4" : ""}`}>
+                                    {details.map((row, n) => (
+                                        <div key={`${row.label}-${n}`} className="grid grid-cols-[minmax(90px,130px)_1fr] gap-4 border-b border-black/10 py-3">
+                                            <dt className="text-black/50">{row.label}</dt>
+                                            <dd className="m-0 whitespace-pre-line text-black/80">{row.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+                        </section>
+                    )}
                     {guideOpen && <SizeGuideDialog onClose={() => setGuideOpen(false)} />}
                 </div>
             </section>

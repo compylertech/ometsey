@@ -42,6 +42,9 @@ export interface StorefrontAttributes {
     preOrder?: boolean;
     madeToMeasureNote?: string;
     colourways?: Record<string, Colourway>;
+    /** Free text the shop writes about the piece: paragraphs, "- " bullets, "## " headings. */
+    detailsText?: string;
+    /** Label and value rows (fabric, fit, care). */
     details?: SpecRow[];
     shipment?: SpecRow[];
     shipping?: { rates?: Record<string, number>; default?: number };

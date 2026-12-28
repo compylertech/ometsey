@@ -770,3 +770,5 @@ export interface OrderAlertSettings {
 }
 
 export interface OrderAlertSent { orderNumber: string; sentTo: string; paymentStatus: string }
+
+export interface OrderEmailSent { orderNumber: string; sentTo: string; subject: string }

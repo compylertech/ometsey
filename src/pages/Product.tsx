@@ -12,6 +12,8 @@ import { useMoney } from "@/store/market"
 import { FreeText } from "@/components/FreeText"
 import { ProductCard } from "@/components/ProductCard"
 import { SizeGuideDialog } from "@/pages/SizeGuidePage"
+import { DeliveryInfo } from "@/components/DeliveryInfo"
+import { useShippingRates } from "@/lib/shipping"
 import { useCart } from "@/store/cart"
 import { useWishlist } from "@/store/wishlist"
 
@@ -44,6 +46,8 @@ export function Product() {
         return () => ctl.abort();
     }, [handle, live, currency]);
 
+    const rates = useShippingRates();
+
     // Search engines and link previews are told about this piece at its regular price, whatever discount a link carries.
     useSeo(listed ? productMeta(SITE_URL, {
         slug: listed.handle,
@@ -52,6 +56,7 @@ export function Product() {
         images: [...new Set([...(detail?.imageIds ?? []), ...listed.images])],
         price: listed.price,
         currency: listed.currency,
+        shipping: rates?.zones,
         available: detail ? detail.variants.some((v) => v.available) : undefined,
     }) : null);
 
@@ -96,7 +101,7 @@ export function Product() {
                     <button onClick={() => toggle(product.handle)} className="mt-3 w-full border border-black/25 py-3 text-[12px] uppercase tracking-[0.15em]">
                         {handles.includes(product.handle) ? "Saved to wishlist" : "Add to wishlist"}
                     </button>
-                    <p className="mt-4 text-xs text-black/60">Worldwide shipping.</p>
+                    <DeliveryInfo zones={rates?.zones} />
                     {(detailsText || details.length > 0) && (
                         <section aria-labelledby="product-details" className="mt-8 border-t border-black/15 pt-6">
                             <h2 id="product-details" className="label m-0 mb-3 text-sm">Product details</h2>

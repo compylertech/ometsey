@@ -41,7 +41,8 @@ async function inBatches(items, size, work) {
 }
 
 async function liveShop() {
-    const shop = { collections: [], products: [] };
+    const shop = { collections: [], products: [], shipping: [] };
+    try { shop.shipping = (await api("/shipping-rates"))?.zones ?? []; } catch (e) { console.warn(`seo: shipping rates unavailable (${e.message})`); }
     try { shop.collections = (await api("/collections")) ?? []; } catch (e) { console.warn(`seo: collections unavailable (${e.message})`); }
     try {
         for (let page = 0; ; page++) {
@@ -122,6 +123,7 @@ async function main() {
             images: [...new Set([...(detail?.imageIds ?? []), item.primaryImage].filter(Boolean))],
             price: item.price ?? undefined,
             currency: item.currency,
+            shipping: shop.shipping,
             available: detail?.variants ? detail.variants.some((v) => v.available) : undefined,
         });
         await write(route, page(template, renderHead(meta)));

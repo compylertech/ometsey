@@ -158,7 +158,37 @@ export function breadcrumbLd(site, trail) {
     };
 }
 
-/** @param {{ slug: string; name: string; description: string; images: string[]; price?: number; currency?: string; available?: boolean }} p */
+/** Working days from dispatch to delivery for a shipping zone, as the Shipping & Delivery policy states them. */
+export function transitDays(zone) {
+    const ghana = (zone.countries || []).includes("GH");
+    if (!ghana) return { min: 3, max: 5 };
+    return (zone.areas || []).some((a) => /accra/i.test(a)) ? { min: 1, max: 3 } : { min: 2, max: 5 };
+}
+
+/** Days an order is prepared before it is handed to the courier (the policy's 1-2 working days). */
+export const HANDLING_DAYS = { min: 1, max: 2 };
+
+const days = (d) => ({ "@type": "QuantitativeValue", minValue: d.min, maxValue: d.max, unitCode: "DAY" });
+
+/**
+ * What it costs and how long it takes to deliver, for every zone the shop ships to, in the shape Google's product listings
+ * read. Rates are in the currency they are charged in, which is the currency the prices are in.
+ * @param {{ name: string; countries: string[]; areas: string[]; rate: number; currency: string; pickup: boolean; active: boolean }[]} zones
+ */
+export function shippingDetailsLd(zones) {
+    return (zones || [])
+        .filter((z) => z.active && !z.pickup && z.rate != null && z.currency && (z.countries || []).some((c) => c !== "*"))
+        .map((z) => ({
+            "@type": "OfferShippingDetails",
+            shippingRate: { "@type": "MonetaryAmount", value: Number(z.rate).toFixed(2), currency: z.currency },
+            shippingDestination: z.countries.filter((c) => c !== "*").map((c) => ({
+                "@type": "DefinedRegion", addressCountry: c, ...(z.areas && z.areas.length ? { addressRegion: z.areas } : {}),
+            })),
+            deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: days(HANDLING_DAYS), transitTime: days(transitDays(z)) },
+        }));
+}
+
+/** @param {{ slug: string; name: string; description: string; images: string[]; price?: number; currency?: string; available?: boolean; shipping?: any[] }} p */
 export function productLd(site, p) {
     const offer = p.price != null && p.currency
         ? {
@@ -168,6 +198,7 @@ export function productLd(site, p) {
             price: Number(p.price).toFixed(2),
             availability: p.available === false ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
             itemCondition: "https://schema.org/NewCondition",
+            ...(shippingDetailsLd(p.shipping).length ? { shippingDetails: shippingDetailsLd(p.shipping) } : {}),
         }
         : undefined;
     return {

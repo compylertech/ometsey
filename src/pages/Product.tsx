@@ -62,9 +62,6 @@ export function Product() {
     // A live product's sizes come from its detail; until that arrives nothing is offered, so a sold-out size is never briefly selectable.
     const loadingSizes = live && !detail && !failed;
     const sizes = loadingSizes ? [] : detail ? [...new Map(detail.variants.filter((v) => v.optionValues?.size).map((v) => [v.optionValues!.size, v.available])).entries()].sort((a, b) => Number(a[0]) - Number(b[0])) : (product.sizes?.length ? product.sizes : SIZES).map((s) => [s, true] as const);
-    // Sizes with only a few left say so: for the chosen size, or for each one until a size is chosen.
-    const low = (detail?.variants ?? []).filter((v) => v.optionValues?.size && v.available && v.stockLeft).sort((a, b) => Number(a.optionValues!.size) - Number(b.optionValues!.size));
-    const lowNote = (size ? low.filter((v) => v.optionValues!.size === size) : low).map((v) => (size ? `Only ${v.stockLeft} left` : `Only ${v.stockLeft} left in size ${v.optionValues!.size}`)).join(" · ");
     const description = detail?.description || detail?.shortDescription || product.description;
     // The label and value rows the shop writes for a product (fabric, fit, care), shown only when there are some.
     const details = (detail?.attributes?.details ?? []).filter((r) => r.label?.trim() && r.value?.trim());
@@ -93,7 +90,6 @@ export function Product() {
                                 className={`h-11 w-14 border text-xs tracking-widest disabled:opacity-30 disabled:line-through ${size === s ? "border-black bg-black text-white" : "border-black/30 bg-transparent"}`}>{s}</button>
                         ))}
                     </div>
-                    {lowNote && <p role="status" className="mt-3 text-[12px] uppercase tracking-[0.08em] text-[#b45309]">{lowNote}</p>}
                     <button disabled={!size} onClick={() => add(product.handle, size, product.discountCode)} className="btn-black mt-8 w-full disabled:opacity-40">
                         {size ? "Add to Bag" : "Select a size"}
                     </button>
